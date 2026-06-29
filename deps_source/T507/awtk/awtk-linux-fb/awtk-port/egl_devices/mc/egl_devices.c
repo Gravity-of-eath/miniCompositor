@@ -97,6 +97,45 @@ int lcd_linux_mc_is_hidden(void)
     return g_hidden;
 }
 
+/* ---- Surface visibility control wrapper APIs ---- */
+
+void lcd_linux_mc_show(void)
+{
+    if (g_shared_mc_surf) {
+        mc_surface_show(g_shared_mc_surf);
+    }
+}
+
+void lcd_linux_mc_hide(void)
+{
+    if (g_shared_mc_surf) {
+        mc_surface_hide(g_shared_mc_surf);
+    }
+}
+
+int lcd_linux_mc_is_visible(void)
+{
+    if (g_shared_mc_surf) {
+        return !mc_surface_is_hidden(g_shared_mc_surf);
+    }
+    return 0;
+}
+
+void lcd_linux_mc_set_input_enabled(int enabled)
+{
+    if (g_shared_mc_surf) {
+        mc_surface_set_input_enabled(g_shared_mc_surf, enabled);
+    }
+}
+
+int lcd_linux_mc_is_input_enabled(void)
+{
+    if (g_shared_mc_surf) {
+        return mc_surface_is_input_enabled(g_shared_mc_surf);
+    }
+    return 0;
+}
+
 typedef struct _mc_egl_ctx_t {
     /* ---- mc connection ---- */
     mc_ctx_t      *mc;

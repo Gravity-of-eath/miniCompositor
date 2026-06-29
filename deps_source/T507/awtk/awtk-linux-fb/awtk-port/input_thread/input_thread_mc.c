@@ -102,11 +102,14 @@ static void *mc_input_thread_proc(void *arg)
             continue;
         }
         if (ev.kind == MC_EV_LIFECYCLE) {
+            /* States: 1=VISIBLE, 2=HIDDEN_OCCLUDED, 4=SUSPENDED, 5=HIDDEN_BY_USER
+             * Both OCCLUDED (2) and BY_USER (5) are hidden states. */
             int hide = (ev.lc.state == MC_LIFECYCLE_HIDDEN
-                     || ev.lc.state == MC_LIFECYCLE_SUSPENDED);
+                     || ev.lc.state == MC_LIFECYCLE_SUSPENDED
+                     || ev.lc.state == MC_LIFECYCLE_HIDDEN_BY_USER);
             lcd_linux_mc_set_hidden(hide);
-            log_info("input_thread_mc: lifecycle %s\n",
-                     hide ? "HIDDEN (paused)" : "VISIBLE (resumed)");
+            log_info("input_thread_mc: lifecycle state=%d %s\n",
+                     ev.lc.state, hide ? "HIDDEN (paused)" : "VISIBLE (resumed)");
             continue;
         }
         if (ev.kind == MC_EV_BUS) {
