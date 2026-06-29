@@ -30,6 +30,9 @@
 #define MC_CL_BUS_SUB          0x10
 #define MC_CL_BUS_PUB          0x11
 #define MC_CL_BUS_UNSUB        0x12
+#define MC_CL_SHOW             0x13    /* 显示表面 */
+#define MC_CL_HIDE             0x14    /* 隐藏表面 */
+#define MC_CL_SET_INPUT        0x15    /* 设置输入使能 */
 #define MC_CL_BYE              0xFF
 
 /* Server -> Client */
@@ -69,6 +72,8 @@
                                         * lower-left), compositor inverts
                                         * src_y when blitting. CPU clients
                                         * leave at 0 (default). */
+#define MC_T_SURF_FLAGS        0x020B  /* u32: 表面创建标志 */
+#define MC_T_INPUT_ENABLED     0x020C  /* u8: 输入使能状态 */
 
 /* Buffer (0x03xx) */
 #define MC_T_SID               0x0301  /* u32 */

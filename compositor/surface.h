@@ -62,6 +62,12 @@ struct mc_surface {
      * and CL_REQUEST_FOCUS bumps the stamp again so a previously-back
      * surface jumps back to the front. */
     uint32_t focus_stamp;
+
+    /* Visibility control (new). */
+    uint8_t  client_hidden;   /* 1=客户端主动隐藏, 0=客户端允许显示 */
+    uint8_t  occluded;        /* 1=被其他表面遮挡, 0=未遮挡 */
+    uint8_t  input_enabled;   /* 1=接收输入事件（默认）, 0=输入穿透 */
+
     int      visible;       /* legacy flag: 0 means do-not-render at all */
     uint8_t  flip_y;        /* 1: client buffers are bottom-up (GL FBO origin).
                              * Compositor inverts src_y in blit/blend. */

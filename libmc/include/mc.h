@@ -61,7 +61,9 @@ const char *mc_strerror(int err);
  * leave it cleared. The compositor inverts src_y when blitting flipped
  * surfaces so the GL coordinate convention reaches the screen with
  * top-left origin like every other surface. */
-#define MC_SURF_FLAG_FLIP_Y    (1u << 0)
+#define MC_SURF_FLAG_FLIP_Y            (1u << 0)
+#define MC_SURF_FLAG_INITIALLY_HIDDEN  (1u << 1)  /* 启动时隐藏 */
+#define MC_SURF_FLAG_NO_INPUT          (1u << 2)  /* 不接收输入事件 */
 
 /* ---- surface (SHM path) ---- */
 mc_surface_t *mc_surface_create_shm(mc_ctx_t *,
@@ -139,11 +141,15 @@ typedef enum {
 
 /* Surface lifecycle states (mc_event_t.lc.state values). */
 typedef enum {
-    MC_LIFECYCLE_VISIBLE   = 1,
-    MC_LIFECYCLE_HIDDEN    = 2,
-    MC_LIFECYCLE_SUSPENDED = 3,
-    MC_LIFECYCLE_RESUMED   = 4,
+    MC_LIFECYCLE_VISIBLE            = 1,  /* 可见 */
+    MC_LIFECYCLE_HIDDEN_OCCLUDED    = 2,  /* 被遮挡（保持值2向后兼容）*/
+    MC_LIFECYCLE_SUSPENDED          = 3,  /* 预留 */
+    MC_LIFECYCLE_RESUMED            = 4,  /* 预留 */
+    MC_LIFECYCLE_HIDDEN_BY_USER     = 5,  /* 用户主动隐藏 */
 } mc_lifecycle_state_e;
+
+/* Backward compatibility alias. */
+#define MC_LIFECYCLE_HIDDEN  MC_LIFECYCLE_HIDDEN_OCCLUDED
 
 typedef enum {
     MC_TOUCH_STATE_DOWN = 1,
