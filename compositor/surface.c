@@ -97,6 +97,11 @@ struct mc_surface *mc_surface_create(struct mc_server *s,
     sf->cur_scanout  = -1;
     sf->pending_idx  = -1;
 
+    /* 初始化可见性控制标志（默认值）*/
+    sf->client_hidden = 0;   /* 默认未隐藏 */
+    sf->occluded = 0;        /* 初始未遮挡 */
+    sf->input_enabled = 1;   /* 默认接收输入 */
+
     size_t buf_size = (size_t)sf->stride * h;
 
     /* Allocate buffers via mc_alloc: picks dma-heap / ion / memfd based on

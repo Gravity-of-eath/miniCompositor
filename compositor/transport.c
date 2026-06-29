@@ -195,6 +195,19 @@ static int handle_create_surface(struct mc_server *s, struct mc_client *c,
     if (flip_y) LOG_I("surface sid=%u flip_y=1 (GL FBO bottom-up source)",
                       sf->sid);
 
+    /* 处理表面创建标志 */
+    uint32_t surf_flags = 0;
+    if (mc_get_u32(payload, plen, MC_T_SURF_FLAGS, &surf_flags) == 0) {
+        if (surf_flags & (1u << 1)) {  /* MC_SURF_FLAG_INITIALLY_HIDDEN */
+            sf->client_hidden = 1;
+            LOG_I("surface sid=%u created with INITIALLY_HIDDEN", sf->sid);
+        }
+        if (surf_flags & (1u << 2)) {  /* MC_SURF_FLAG_NO_INPUT */
+            sf->input_enabled = 0;
+            LOG_I("surface sid=%u created with NO_INPUT", sf->sid);
+        }
+    }
+
     if (send_surface_ok(c, sf, serial) < 0) {
         mc_surface_destroy(s, sf->sid);
         return -1;
