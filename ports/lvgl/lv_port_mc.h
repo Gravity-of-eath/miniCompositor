@@ -42,4 +42,13 @@ void lv_port_mc_clear_holes(void);
  * reference. Safe to call when not initialized. */
 void lv_port_mc_deinit(void);
 
+/* 显示/隐藏控制（新增）*/
+void lv_port_mc_show(void);
+void lv_port_mc_hide(void);
+int  lv_port_mc_is_visible(void);
+
+/* 输入事件控制（新增）*/
+void lv_port_mc_set_input_enabled(int enabled);
+int  lv_port_mc_is_input_enabled(void);
+
 #endif

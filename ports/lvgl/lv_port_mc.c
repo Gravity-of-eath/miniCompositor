@@ -37,6 +37,9 @@ static mc_surface_t  *g_surf;
 static int            g_w, g_h, g_stride;
 static lv_display_t  *g_disp;
 
+/* 内部状态跟踪（从 lifecycle 事件更新）*/
+static volatile int g_is_hidden = 0;
+
 /* Per-frame damage list. Each flush_cb invocation appends one rect; on
  * lv_display_flush_is_last() we commit with the accumulated list. */
 static mc_rect_t      g_dmg[MAX_FRAME_DMG];
@@ -176,6 +179,14 @@ static void mc_indev_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
                 g_in_state = LV_INDEV_STATE_RELEASED;
                 break;
             }
+        } else if (ev.kind == MC_EV_LIFECYCLE) {
+            /* Update hidden state from lifecycle events.
+             * state 2 = OCCLUDED, state 5 = BY_USER */
+            if (ev.lc.state == 2 || ev.lc.state == 5) {
+                g_is_hidden = 1;
+            } else if (ev.lc.state == 1) {  /* VISIBLE */
+                g_is_hidden = 0;
+            }
         } else if (g_user_event_cb) {
             /* Hand non-touch events (bus etc.) to the user. NB: ev.bus.*
              * pointers borrow into the ctx rx buf and become invalid on
@@ -281,4 +292,40 @@ void lv_port_mc_deinit(void)
     g_dmg_n = 0;
     g_n_holes = 0;
     g_last_committed_idx = -1;
+}
+
+/* ===== Surface Visibility Control ===== */
+
+void lv_port_mc_show(void)
+{
+    if (g_surf) {
+        mc_surface_show(g_surf);
+    }
+}
+
+void lv_port_mc_hide(void)
+{
+    if (g_surf) {
+        mc_surface_hide(g_surf);
+    }
+}
+
+int lv_port_mc_is_visible(void)
+{
+    return !g_is_hidden;
+}
+
+void lv_port_mc_set_input_enabled(int enabled)
+{
+    if (g_surf) {
+        mc_surface_set_input_enabled(g_surf, enabled);
+    }
+}
+
+int lv_port_mc_is_input_enabled(void)
+{
+    if (g_surf) {
+        return mc_surface_is_input_enabled(g_surf);
+    }
+    return 0;
 }
