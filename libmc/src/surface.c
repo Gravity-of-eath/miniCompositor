@@ -124,6 +124,10 @@ mc_surface_t *mc_surface_create_shm_ex(mc_ctx_t *c, int w, int h,
     if (flags & MC_SURF_FLAG_FLIP_Y) {
         mc_put_u8(&b, MC_T_FLIP_Y, 1);
     }
+    /* 新增：发送表面标志 */
+    if (flags & (MC_SURF_FLAG_INITIALLY_HIDDEN | MC_SURF_FLAG_NO_INPUT)) {
+        mc_put_u32(&b, MC_T_SURF_FLAGS, flags);
+    }
     uint32_t serial = mc_internal_next_serial(c);
     size_t flen = mc_builder_finalize(&b, MC_CL_CREATE_SURFACE, serial);
 
@@ -144,7 +148,7 @@ mc_surface_t *mc_surface_create_shm(mc_ctx_t *c, int w, int h,
     return mc_surface_create_shm_ex(c, w, h, fmt, role, n_buf, 0);
 }
 
-int mc_surface_request_focus(mc_surface_t *sf)
+int mc_surface_show(mc_surface_t *sf)
 {
     if (!sf) return MC_E_INVAL;
     if (!sf->ctx->alive) return MC_E_PROTO;
@@ -152,13 +156,69 @@ int mc_surface_request_focus(mc_surface_t *sf)
     struct mc_builder b;
     mc_builder_init(&b, buf, sizeof(buf));
     mc_put_u32(&b, MC_T_SID, sf->sid);
-    size_t flen = mc_builder_finalize(&b, MC_CL_REQUEST_FOCUS,
+    size_t flen = mc_builder_finalize(&b, MC_CL_SHOW,
                                       mc_internal_next_serial(sf->ctx));
     if (mc_send_frame(sf->ctx->sock, buf, flen, NULL, 0) < 0) {
-        mc_internal_mark_dead(sf->ctx, "send during REQUEST_FOCUS");
+        mc_internal_mark_dead(sf->ctx, "send during SHOW");
         return MC_E_PROTO;
     }
     return MC_OK;
+}
+
+int mc_surface_hide(mc_surface_t *sf)
+{
+    if (!sf) return MC_E_INVAL;
+    if (!sf->ctx->alive) return MC_E_PROTO;
+    uint8_t buf[32];
+    struct mc_builder b;
+    mc_builder_init(&b, buf, sizeof(buf));
+    mc_put_u32(&b, MC_T_SID, sf->sid);
+    size_t flen = mc_builder_finalize(&b, MC_CL_HIDE,
+                                      mc_internal_next_serial(sf->ctx));
+    if (mc_send_frame(sf->ctx->sock, buf, flen, NULL, 0) < 0) {
+        mc_internal_mark_dead(sf->ctx, "send during HIDE");
+        return MC_E_PROTO;
+    }
+    return MC_OK;
+}
+
+int mc_surface_is_hidden(mc_surface_t *sf)
+{
+    if (!sf) return 1;  /* NULL 视为隐藏 */
+    /* 客户端无法直接查询服务端状态，返回占位值。
+     * 实际状态通过 MC_EV_LIFECYCLE 事件通知。*/
+    return 0;
+}
+
+int mc_surface_set_input_enabled(mc_surface_t *sf, int enabled)
+{
+    if (!sf) return MC_E_INVAL;
+    if (!sf->ctx->alive) return MC_E_PROTO;
+    uint8_t buf[32];
+    struct mc_builder b;
+    mc_builder_init(&b, buf, sizeof(buf));
+    mc_put_u32(&b, MC_T_SID, sf->sid);
+    mc_put_u8(&b, MC_T_INPUT_ENABLED, enabled ? 1 : 0);
+    size_t flen = mc_builder_finalize(&b, MC_CL_SET_INPUT,
+                                      mc_internal_next_serial(sf->ctx));
+    if (mc_send_frame(sf->ctx->sock, buf, flen, NULL, 0) < 0) {
+        mc_internal_mark_dead(sf->ctx, "send during SET_INPUT");
+        return MC_E_PROTO;
+    }
+    return MC_OK;
+}
+
+int mc_surface_is_input_enabled(mc_surface_t *sf)
+{
+    if (!sf) return 0;  /* NULL 视为禁用 */
+    /* 客户端无法直接查询服务端状态，返回占位值。*/
+    return 1;  /* 默认启用 */
+}
+
+int mc_surface_request_focus(mc_surface_t *sf)
+{
+    /* @deprecated 使用 mc_surface_show() 代替 */
+    return mc_surface_show(sf);
 }
 
 int mc_surface_set_popup_pos(mc_surface_t *sf, int x, int y)

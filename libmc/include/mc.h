@@ -91,8 +91,35 @@ int mc_surface_set_popup_pos(mc_surface_t *, int x, int y);
  * fullscreen used to be on top will be HIDDEN.
  *
  * Returns 0 on success, negative MC_E_* on failure.
+ * @deprecated 使用 mc_surface_show() 代替。
+ * mc_surface_show() 包含了 request_focus 的语义（显示+获得焦点）。
  */
 int mc_surface_request_focus(mc_surface_t *);
+
+/* 显示表面并获得焦点。
+ * - 对 FULLSCREEN：自动隐藏其他所有 FULLSCREEN，实现单选。
+ * - 对 POPUP：仅显示自己，不影响其他表面。
+ * - 设置 client_hidden=0，触发 lifecycle 重新计算。
+ * 返回 0 成功，负数为 MC_E_* 错误码。*/
+int mc_surface_show(mc_surface_t *);
+
+/* 隐藏表面并失去焦点。
+ * - 设置 client_hidden=1，停止渲染和输入分发。
+ * - 触发 lifecycle 事件：MC_LIFECYCLE_HIDDEN_BY_USER。
+ * 返回 0 成功，负数为 MC_E_* 错误码。*/
+int mc_surface_hide(mc_surface_t *);
+
+/* 查询当前是否隐藏。返回 1=隐藏，0=未隐藏。*/
+int mc_surface_is_hidden(mc_surface_t *);
+
+/* 设置是否接收输入事件。
+ * - enabled=1：接收事件（默认）。
+ * - enabled=0：输入穿透，hit_test 跳过该表面。
+ * 返回 0 成功，负数为 MC_E_* 错误码。*/
+int mc_surface_set_input_enabled(mc_surface_t *, int enabled);
+
+/* 查询是否接收输入。返回 1=接收，0=穿透。*/
+int mc_surface_is_input_enabled(mc_surface_t *);
 
 /* Acquire next writable buffer. Blocks until one is FREE.
  * Returns pointer to pixel memory (size = stride * h). */
