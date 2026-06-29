@@ -437,6 +437,76 @@ static int handle_frame(struct mc_server *s, struct mc_client *c,
         return 0;
     }
 
+    case MC_CL_SHOW: {
+        uint32_t sid = 0;
+        mc_get_u32(payload, plen, MC_T_SID, &sid);
+        struct mc_surface *sf = mc_surface_get(s, sid);
+        if (!sf) {
+            send_error(c->sock, serial, MC_E_NOENT, "no such surface");
+            return 0;
+        }
+        if (sf->cid != c->cid) {
+            send_error(c->sock, serial, MC_E_PERM, "not the surface owner");
+            return 0;
+        }
+        /* FULLSCREEN auto-hide logic: if this is a FULLSCREEN, hide all
+         * other FULLSCREEN surfaces to maintain single-fullscreen semantics. */
+        if (sf->role == 1) {  /* role 1 = FULLSCREEN */
+            for (int i = 0; i < MC_MAX_SURFACES; i++) {
+                struct mc_surface *other = &s->surfaces[i];
+                if (!other->sid || other->sid == sid) continue;
+                if (other->role == 1) {  /* other FULLSCREEN */
+                    other->client_hidden = 1;
+                    LOG_I("show: auto-hide fullscreen sid=%u", other->sid);
+                }
+            }
+        }
+        sf->client_hidden = 0;
+        sf->focus_stamp = ++s->next_focus_stamp;
+        LOG_I("show: sid=%u (role=%u) now visible", sid, sf->role);
+        mc_lifecycle_recompute(s);
+        s->compose_needed = 1;
+        return 0;
+    }
+
+    case MC_CL_HIDE: {
+        uint32_t sid = 0;
+        mc_get_u32(payload, plen, MC_T_SID, &sid);
+        struct mc_surface *sf = mc_surface_get(s, sid);
+        if (!sf) {
+            send_error(c->sock, serial, MC_E_NOENT, "no such surface");
+            return 0;
+        }
+        if (sf->cid != c->cid) {
+            send_error(c->sock, serial, MC_E_PERM, "not the surface owner");
+            return 0;
+        }
+        sf->client_hidden = 1;
+        LOG_I("hide: sid=%u now hidden", sid);
+        mc_lifecycle_recompute(s);
+        s->compose_needed = 1;
+        return 0;
+    }
+
+    case MC_CL_SET_INPUT: {
+        uint32_t sid = 0;
+        uint8_t  enabled = 0;
+        mc_get_u32(payload, plen, MC_T_SID, &sid);
+        mc_get_u8 (payload, plen, MC_T_INPUT_ENABLED, &enabled);
+        struct mc_surface *sf = mc_surface_get(s, sid);
+        if (!sf) {
+            send_error(c->sock, serial, MC_E_NOENT, "no such surface");
+            return 0;
+        }
+        if (sf->cid != c->cid) {
+            send_error(c->sock, serial, MC_E_PERM, "not the surface owner");
+            return 0;
+        }
+        sf->input_enabled = enabled;
+        LOG_I("set_input: sid=%u input_enabled=%u", sid, enabled);
+        return 0;
+    }
+
     default:
         LOG_W("unknown msg type 0x%02x from cid=%u", type, c->cid);
         send_error(c->sock, serial, MC_E_PROTO, "unknown type");
