@@ -123,8 +123,22 @@ void mc_compose_frame(struct mc_server *s, struct mc_backend *be)
         struct mc_surface *vis[MC_MAX_SURFACES];
         int nv = 0;
         for (int i = 0; i < MC_MAX_SURFACES; i++) {
-            if (s->surfaces[i].sid && s->surfaces[i].visible)
-                vis[nv++] = &s->surfaces[i];
+            struct mc_surface *sf = &s->surfaces[i];
+            if (!sf->sid || !sf->visible) continue;
+
+            /* Skip client-hidden surfaces */
+            if (sf->client_hidden) {
+                LOG_D("compose(hw): skip sid=%u (client hidden)", sf->sid);
+                continue;
+            }
+
+            /* Skip occluded surfaces (optimization) */
+            if (sf->occluded) {
+                LOG_D("compose(hw): skip sid=%u (occluded)", sf->sid);
+                continue;
+            }
+
+            vis[nv++] = sf;
         }
         for (int i = 1; i < nv; i++) {
             struct mc_surface *cur = vis[i];
@@ -201,8 +215,22 @@ void mc_compose_frame(struct mc_server *s, struct mc_backend *be)
     struct mc_surface *list[MC_MAX_SURFACES];
     int n_vis = 0;
     for (int i = 0; i < MC_MAX_SURFACES; i++) {
-        if (s->surfaces[i].sid && s->surfaces[i].visible)
-            list[n_vis++] = &s->surfaces[i];
+        struct mc_surface *sf = &s->surfaces[i];
+        if (!sf->sid || !sf->visible) continue;
+
+        /* Skip client-hidden surfaces */
+        if (sf->client_hidden) {
+            LOG_D("compose(sw): skip sid=%u (client hidden)", sf->sid);
+            continue;
+        }
+
+        /* Skip occluded surfaces (optimization) */
+        if (sf->occluded) {
+            LOG_D("compose(sw): skip sid=%u (occluded)", sf->sid);
+            continue;
+        }
+
+        list[n_vis++] = sf;
     }
     /* Sort bottom -> top. Primary key: z_order asc; tiebreaker:
      * focus_stamp asc (larger stamp = "more recently focused" = on top). */
