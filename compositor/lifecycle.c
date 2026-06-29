@@ -17,7 +17,7 @@ static int contains(const struct mc_surface *outer, const struct mc_surface *inn
 }
 
 /* Does any other surface fully cover `s` with an opaque rect? */
-static int is_occluded(const struct mc_server *srv, const struct mc_surface *s)
+static int is_occluded(const struct mc_server *srv, struct mc_surface *s)
 {
     for (int i = 0; i < MC_MAX_SURFACES; i++) {
         const struct mc_surface *t = &srv->surfaces[i];
@@ -41,8 +41,12 @@ static int is_occluded(const struct mc_server *srv, const struct mc_surface *s)
          * a fullscreen surface from having alpha pixels, but in practice
          * dashboards don't). POPUP / BG don't occlude. */
         if (t->role != 1 /* FULLSCREEN */) continue;
-        if (contains(t, s)) return 1;
+        if (contains(t, s)) {
+            s->occluded = 1;  /* Set occluded flag */
+            return 1;
+        }
     }
+    s->occluded = 0;  /* Clear occluded flag */
     return 0;
 }
 
@@ -69,11 +73,12 @@ static void emit(struct mc_client *c, uint32_t sid, uint8_t state)
 static const char *name_of(uint8_t st)
 {
     switch (st) {
-    case MC_LC_VISIBLE:   return "VISIBLE";
-    case MC_LC_HIDDEN:    return "HIDDEN";
-    case MC_LC_SUSPENDED: return "SUSPENDED";
-    case MC_LC_RESUMED:   return "RESUMED";
-    default:              return "?";
+    case 1: return "VISIBLE";
+    case 2: return "HIDDEN_OCCLUDED";
+    case 3: return "SUSPENDED";
+    case 4: return "RESUMED";
+    case 5: return "HIDDEN_BY_USER";
+    default: return "?";
     }
 }
 
@@ -83,7 +88,15 @@ void mc_lifecycle_recompute(struct mc_server *srv)
         struct mc_surface *s = &srv->surfaces[i];
         if (s->sid == 0) continue;
 
-        uint8_t want = is_occluded(srv, s) ? MC_LC_HIDDEN : MC_LC_VISIBLE;
+        uint8_t want;
+        if (s->client_hidden) {
+            want = 5;  /* MC_LIFECYCLE_HIDDEN_BY_USER */
+        } else if (is_occluded(srv, s)) {
+            want = 2;  /* MC_LIFECYCLE_HIDDEN_OCCLUDED */
+        } else {
+            want = 1;  /* MC_LIFECYCLE_VISIBLE */
+        }
+
         if (want == s->lc_state) continue;       /* no change, no spam */
 
         uint8_t prev = s->lc_state;
