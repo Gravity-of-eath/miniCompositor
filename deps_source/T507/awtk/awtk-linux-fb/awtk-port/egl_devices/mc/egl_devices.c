@@ -57,6 +57,16 @@ static mc_surface_t *g_shared_mc_surf = NULL;
  * doesn't burn GPU for frames nobody can see. */
 static volatile int g_hidden = 0;
 
+/* Show-request latch. lcd_linux_mc_show() sets this instead of calling
+ * mc_surface_show() directly: the actual reveal is deferred to the next
+ * swap_buffers, which first commits a *fresh* frame and only then shows the
+ * surface. This eliminates the white/stale flash that happened when a surface
+ * was revealed while its scanout buffer still held an old or never-committed
+ * frame (AWTK skips commits while hidden, so the buffer goes stale). Read and
+ * cleared on the render thread; set from the UI thread (enable_awtk_swap) --
+ * both are the AWTK main thread, so a plain volatile int is enough. */
+static volatile int g_pending_show = 0;
+
 /* Frame's bounding-box dirty rect, populated by lcd_egl_on_dirty_rect()
  * (which lcd_linux_egl.c calls from its begin_frame hook). swap_buffers
  * reads this and sends it as the mc damage rect so the compositor only
@@ -102,7 +112,10 @@ int lcd_linux_mc_is_hidden(void)
 void lcd_linux_mc_show(void)
 {
     if (g_shared_mc_surf) {
-        mc_surface_show(g_shared_mc_surf);
+        /* Defer the actual show to swap_buffers so it happens right after a
+         * fresh commit (no white/stale flash). If rendering has somehow
+         * stalled, the latch still gets serviced on the next frame. */
+        g_pending_show = 1;
     }
 }
 
@@ -175,6 +188,15 @@ static const char *mc_app_name(void)
 {
     const char *s = getenv("MC_APP_NAME");
     return s && *s ? s : "awtk";
+}
+/* MC_START_HIDDEN=1: create the AWTK surface initially hidden so the process
+ * can preload/render in the background without ever flashing on screen. The
+ * app calls lcd_linux_mc_show() to bring it to the foreground later. Default
+ * off keeps every other platform/launcher visible-on-start. */
+static int mc_start_hidden(void)
+{
+    const char *s = getenv("MC_START_HIDDEN");
+    return s && *s && *s != '0';
 }
 
 static int import_buffer_into_fbo(mc_egl_ctx_t *c, int idx)
@@ -261,9 +283,16 @@ void *egl_devices_create(const char *filename)
      * src_y when blitting our surface or the UI lands on screen
      * upside-down. The original EGL-window path on T507 got this flip
      * implicitly from the fb driver; FBOs don't, so we declare it here. */
-    c->surf = mc_surface_create_shm_ex(c->mc, c->w, c->h, MC_FMT_BGRA8888,
-                                       MC_ROLE_FULLSCREEN, 2,
-                                       MC_SURF_FLAG_FLIP_Y);
+    {
+        uint32_t surf_flags = MC_SURF_FLAG_FLIP_Y;
+        if (mc_start_hidden()) {
+            surf_flags |= MC_SURF_FLAG_INITIALLY_HIDDEN;
+            printf("[mc-egl] MC_START_HIDDEN: surface created hidden\n");
+        }
+        c->surf = mc_surface_create_shm_ex(c->mc, c->w, c->h, MC_FMT_BGRA8888,
+                                           MC_ROLE_FULLSCREEN, 2,
+                                           surf_flags);
+    }
     if (!c->surf) {
         fprintf(stderr, "[mc-egl] create_shm failed: %s\n",
                 mc_strerror(mc_last_error()));
@@ -441,10 +470,28 @@ ret_t egl_devices_swap_buffers(void *opaque)
      * see, AND doesn't flood the compositor with full-screen damage
      * commits that force costly CPU composites. AWTK's GL rendering
      * itself still happens (cheap; mostly no-op for a static UI) but we
-     * neither glFinish nor talk to the compositor. */
-    if (g_hidden) {
+     * neither glFinish nor talk to the compositor.
+     *
+     * Exception: if a show is pending, fall through and present ONE frame so
+     * the reveal lands on fresh content (no white/stale flash). cur_idx holds
+     * the latest fully-rendered frame because AWTK keeps drawing into it while
+     * hidden (we just never committed it). */
+    if (g_hidden && !g_pending_show) {
         struct timespec ts = { 0, 200 * 1000 * 1000 };
         nanosleep(&ts, NULL);
+        return RET_OK;
+    }
+
+    /* Fallback: show requested but nothing has ever been rendered (cur_idx<0).
+     * Reveal directly so we don't stall the handoff; first real commit follows
+     * once g_hidden clears. */
+    if (g_pending_show && c->cur_idx < 0) {
+        mc_surface_show(c->surf);
+        g_pending_show = 0;
+        if (g_hidden) {
+            struct timespec ts = { 0, 200 * 1000 * 1000 };
+            nanosleep(&ts, NULL);
+        }
         return RET_OK;
     }
 
@@ -490,6 +537,14 @@ ret_t egl_devices_swap_buffers(void *opaque)
         fprintf(stderr, "[mc-egl] mc_surface_commit_idx(%d) failed: %d\n",
                 c->cur_idx, rc);
         return RET_FAIL;
+    }
+
+    /* A fresh frame is now committed -- safe to reveal the surface without a
+     * white/stale flash. Doing the show here (not in lcd_linux_mc_show) keeps
+     * the reveal ordered immediately after a real commit. */
+    if (g_pending_show) {
+        mc_surface_show(c->surf);
+        g_pending_show = 0;
     }
 
     /* Phase B: wait for the OTHER buffer to be released by the

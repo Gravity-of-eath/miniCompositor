@@ -22,7 +22,10 @@ static int is_occluded(const struct mc_server *srv, struct mc_surface *s)
     for (int i = 0; i < MC_MAX_SURFACES; i++) {
         const struct mc_surface *t = &srv->surfaces[i];
         if (t == s) continue;
-        if (t->sid == 0 || !t->visible) continue;
+        /* client_hidden 的表面屏幕上不可见，不能算作遮挡者，否则隐藏顶层
+         * 全屏后，下层表面会一直被判为 occluded 而在 compose 中被跳过，
+         * 导致整屏不显示。*/
+        if (t->sid == 0 || !t->visible || t->client_hidden) continue;
         /* A surface that hasn't committed even one frame yet is not a
          * useful occluder -- if we mark `s` HIDDEN on the strength of an
          * empty `t`, the compose loop will paint nothing on top of `s`

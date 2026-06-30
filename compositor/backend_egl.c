@@ -369,7 +369,10 @@ static void egl_begin_frame(struct mc_backend *be)
     glViewport(0, 0, p->w, p->h);
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_SCISSOR_TEST);
-    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+    /* Clear to TRANSPARENT (alpha=0), not opaque black: where no surface is
+     * painted, fb0 keeps alpha=0 so the T507 DE shows the YUV/video layer
+     * underneath the UI plane instead of black. */
+    glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
     glClear(GL_COLOR_BUFFER_BIT);
     glUseProgram(p->prog);
     glUniform2f(p->u_screen_size, (float)p->w, (float)p->h);
@@ -394,8 +397,12 @@ static void egl_draw_surface(struct mc_backend *be, struct mc_surface *sf)
      * fb contents. */
     int opaque = (sf->role == 1 /* FULLSCREEN */);
     if (opaque) {
+        /* Bottom fullscreen: overwrite fb0 (blend off) but DO preserve the
+         * source's per-pixel alpha (u_opaque=0). AWTK's UI is transparent
+         * where it wants the YUV/video layer to show through; forcing
+         * alpha=1 here would fill those regions opaque and hide the video. */
         glDisable(GL_BLEND);
-        glUniform1f(p->u_opaque, 1.0f);
+        glUniform1f(p->u_opaque, 0.0f);
     } else {
         glEnable(GL_BLEND);
         glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA,

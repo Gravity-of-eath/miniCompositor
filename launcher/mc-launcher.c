@@ -33,6 +33,7 @@
 
 #define MAX_SERVICES 16
 #define MAX_ARGS     16
+#define MAX_ENV      24
 
 static int g_log_level = 2;
 #define LOG_AT(lvl, tag, ...) do { \
@@ -54,6 +55,9 @@ struct service {
     char  binary[256];
     char *args_storage;             /* mutable copy of args string */
     char *argv[MAX_ARGS + 2];       /* argv[0] = binary; trailing NULL */
+    char *env_storage;              /* mutable copy of env string */
+    char *envv[MAX_ENV + 1];        /* KEY=VAL tokens; trailing NULL */
+    int   n_env;
     int   respawn;
     int   autostart;
     int   delay_ms;
@@ -104,6 +108,13 @@ static int spawn_one(struct service *s)
         /* restore default signal handling for SIGINT/SIGTERM/SIGCHLD */
         sigset_t empty; sigemptyset(&empty);
         sigprocmask(SIG_SETMASK, &empty, NULL);
+        /* Apply per-service env (overrides inherited). Each token is KEY=VAL;
+         * the storage outlives us (we exec right after), so putenv is safe. */
+        for (int i = 0; i < s->n_env; i++) {
+            if (putenv(s->envv[i]) != 0)
+                fprintf(stderr, "[launcher] putenv(%s) failed: %s\n",
+                        s->envv[i], strerror(errno));
+        }
         execv(s->binary, s->argv);
         fprintf(stderr, "[launcher] execv %s failed: %s\n",
                 s->binary, strerror(errno));
@@ -314,6 +325,9 @@ static int parse_conf(const char *path)
         } else if (strcmp(k, "args") == 0) {
             free(cur->args_storage);
             cur->args_storage = strdup(v);
+        } else if (strcmp(k, "env") == 0) {
+            free(cur->env_storage);
+            cur->env_storage = strdup(v);
         } else if (strcmp(k, "respawn") == 0) {
             cur->respawn = parse_bool(v);
         } else if (strcmp(k, "autostart") == 0) {
@@ -340,8 +354,12 @@ static int parse_conf(const char *path)
         int idx = 1;
         if (s->args_storage) split_argv(s->args_storage, s->argv, &idx, MAX_ARGS);
         s->argv[idx] = NULL;
-        LOG_I("svc[%d] %s binary=%s autostart=%d respawn=%d delay=%dms",
-              i, s->name, s->binary, s->autostart, s->respawn, s->delay_ms);
+        int eidx = 0;
+        if (s->env_storage) split_argv(s->env_storage, s->envv, &eidx, MAX_ENV);
+        s->envv[eidx] = NULL;
+        s->n_env = eidx;
+        LOG_I("svc[%d] %s binary=%s autostart=%d respawn=%d delay=%dms n_env=%d",
+              i, s->name, s->binary, s->autostart, s->respawn, s->delay_ms, s->n_env);
     }
     if (!found_comp) {
         LOG_W("no [compositor] section in config — clients will fail to connect");

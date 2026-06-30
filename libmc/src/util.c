@@ -26,8 +26,10 @@ const char *mc_strerror(int err)
     }
 }
 
-/* socket path override */
-static char g_sock_path[256] = "/var/run/mc.sock";
+/* socket path override. Default kept in sync with the compositor's default
+ * (compositor/main.c) and the dev launch scripts so a no-arg/no-env start of
+ * either side lands on the same socket. */
+static char g_sock_path[256] = "/tmp/mc.sock";
 
 void mc_set_socket_path(const char *p)
 {

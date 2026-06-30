@@ -22,7 +22,7 @@ static void usage(const char *prog)
 {
     fprintf(stderr,
         "Usage: %s [options]\n"
-        "  -s, --socket PATH      socket path (default /var/run/mc.sock)\n"
+        "  -s, --socket PATH      socket path (default /tmp/mc.sock)\n"
         "  -w, --width N          screen width  (default 800)\n"
         "  -h, --height N         screen height (default 480)\n"
         "  -b, --backend NAME     'fb' (CPU), 'egl' (Mali GPU on fb0),\n"
@@ -41,7 +41,7 @@ static void usage(const char *prog)
 
 int main(int argc, char **argv)
 {
-    const char *sock_path = "/var/run/mc.sock";
+    const char *sock_path = "/tmp/mc.sock";
     const char *backend_name = "fb";
     const char *backend_arg  = NULL;
     const char *input_path = NULL;   /* NULL = autodetect, "" = disable */
