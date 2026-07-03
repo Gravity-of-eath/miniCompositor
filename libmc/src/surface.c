@@ -482,7 +482,12 @@ int mc_dispatch(mc_ctx_t *c, mc_event_t *out, int timeout_ms)
     if (!c->alive) return -1;
     out->kind = MC_EV_NONE;
     out->sid = 0;
-    if (c->surface) drain_event_fd(c->surface);
+
+    /* Buffer-free eventfd ownership stays with mc_surface_acquire() /
+     * mc_surface_wait_buf_free(). Some ports pump mc_dispatch() from an input
+     * thread while the render thread is waiting for a free buffer. If dispatch
+     * drains the same eventfd, the render poll can sleep until its 1s timeout
+     * even though the buffer was already released. */
 
     /* Non-blocking peek at the socket. */
     struct pollfd p = { .fd = c->sock, .events = POLLIN };

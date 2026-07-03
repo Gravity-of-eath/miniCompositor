@@ -1,0 +1,770 @@
+# 当前上下文
+
+日期：2026-07-03
+
+---
+
+AWTK/MC 周期性卡顿新问题（2026-07-03）：
+
+用户反馈：AWTK 的所有 demo 使用 MC 合成器显示时都会周期性卡顿。
+
+最新补充（2026-07-03）：
+- 用户确认 `demo_animator` 启动有问题，表现为白屏。
+- 后续不要再把 `demo_animator` 的白屏进程/日志当作 AWTK/MC 周期性卡顿证据。
+- 卡顿问题应继续基于能正常显示的 AWTK demo（例如当前包里的 `/data/mc-T507/bin/awtk-demo` 或用户现场确认的其它 demo）分析。
+
+已完成启动检查：
+- 项目根目录为 `/mnt/a57a7843-7ae2-415a-9125-4c61fa4163d9/claud_prj/shared_fb_fwk`。
+- `.history/task.list` 和 `.history/context` 存在，上一项为 LVGL 黑屏/闪烁修复收尾；用户现场已确认背光恢复后 LVGL fullscreen/popup 正常显示。
+- 当前仓库是 Git 仓库。
+- 工作区已有大量未提交改动，包含 LVGL8 迁移、MC compositor、EGL backend、AWTK/LVGL demo、工具脚本和 `.history` 等。后续不得回退用户或既有改动。
+
+当前处理策略：
+- 按新的 AWTK/MC 周期性卡顿问题继续。
+- 使用系统化调试流程：先查根因和证据，不直接猜修。
+- 重点检查 AWTK mc 后端、MC surface 提交路径、compositor 合成循环、buffer/fence 等待、sleep/timeout、日志刷新和周期性 timer。
+- 若需要修改生产代码，先新增能复现/约束该问题的最小回归检查并观察失败，再做最小修复。
+
+最终修复与验证（2026-07-03 11:10 CST）：
+- 根因已确认：
+  - AWTK MC 输入线程 `deps_source/T507/awtk/awtk-linux-fb/awtk-port/input_thread/input_thread_mc.c` 通过 `lcd_linux_mc_get_ctx()` 共享渲染线程的 `mc_ctx_t`，并周期性调用 `mc_dispatch(mc, &ev, 0)`。
+  - 旧 `libmc/src/surface.c::mc_dispatch()` 会调用 `drain_event_fd(c->surface)`，抢先消费 surface 的 buffer-free eventfd。
+  - 渲染线程随后在 `mc_surface_wait_buf_free()` 内 `poll(..., 1000)` 等待同一个 eventfd；事件已被输入线程读走后，只能等到 1 秒 timeout，形成周期性卡顿。
+- 最小修复：
+  - `libmc/src/surface.c` 删除 `mc_dispatch()` 中对 `drain_event_fd(c->surface)` 的调用。
+  - 在 `mc_dispatch()` 中添加注释，明确 buffer-free eventfd 只归 `mc_surface_acquire()` / `mc_surface_wait_buf_free()` 消费。
+- 新增回归检查：
+  - `tools/check-mc-dispatch-buffer-free-owner.sh`
+  - 检查 AWTK MC 输入线程仍共享 render `mc_ctx_t` 并使用非阻塞 `mc_dispatch(mc, &ev, 0)`。
+  - 检查 `mc_dispatch()` 不再 drain buffer-free eventfd，并保留所有权说明注释。
+- 本地验证：
+  - `bash tools/check-mc-dispatch-buffer-free-owner.sh`：通过。
+  - `bash -n tools/check-mc-dispatch-buffer-free-owner.sh`：通过。
+  - `bash tools/check-egl-cache-sync.sh`：通过。
+  - `bash tools/check-egl-texture-fallback.sh`：通过。
+  - `bash tools/check-lvgl8-zero-copy-flush.sh`：通过。
+  - `bash tools/check-build-lvgl-package.sh`：通过。
+  - `git diff --check -- libmc/src/surface.c tools/check-mc-dispatch-buffer-free-owner.sh .history/task.list .history/context`：通过。
+  - 本地 `make` 初次失败是 `build/` 混有 aarch64 旧对象；执行 `make clean` 后 `make` 通过。
+  - `./build.sh T507` 后产物为 `output/T507/mc-T507-20260703-025324.tar.gz`，`output/T507/staging/bin` 包含新 `mc-compositor`、`awtk-demo`、LVGL demo。
+- 板端验证：
+  - 已通过 `output/T507/staging/scripts/deploy.sh` 部署到 `/data/mc_stack`。
+  - 额外推送本地刚构建的 `deps_source/T507/awtk/awtk-linux-fb/bin/demo_animator` 到 `/data/mc_stack/bin/demo_animator`，用于动画连续提交采样。
+  - 注意：第一次用 `adb shell 'cmd & ...'` 启动时，adb shell 退出后后台进程被带掉，只有约 1.6 秒有效 commit，不能作为长采样。
+  - 第二次使用 `setsid sh -c ... &` 脱离 adb shell 后有效采样，日志目录为 `log/adb-20260703-110752-awtk-animator-20s/`。
+  - 采样时进程仍在：
+    - `mc-compositor -v --backend egl --socket /tmp/mc.sock --input /dev/input/event1`
+    - `/data/mc_stack/bin/demo_animator`
+  - `mc-awtk-animator.log` 显示：
+    - `app_root=/data/mc_stack/res`
+    - `mc surface 1024x600 stride=4096 n_buf=2`
+    - `GL_RENDERER='Mali-G31'`
+    - `input_thread_mc: lifecycle state=1 VISIBLE (resumed)`
+    - 因此此前白屏主要是工作目录/资源路径不对；从 `/data/mc_stack` 启动后资源路径正确。
+  - commit 间隔统计：
+    - `first=4910.757 last=4966.956 duration_s=56.199`
+    - `n=3293 avg_ms=17.07 min_ms=4.0 max_ms=20.0`
+    - `slow_gt_33=0 slow_gt_50=0 slow_gt_100=0 slow_gt_900=0`
+  - compose 间隔统计：
+    - `duration_s=56.194 count=3294 avg_interval_ms=17.06 max_interval_ms=19.0`
+    - `interval_gt_33=0 interval_gt_50=0 interval_gt_100=0 interval_gt_900=0`
+    - `avg_took_us=1016.6 max_took_us=15348 took_gt_5ms=180 took_gt_10ms=104`
+  - 结论：修复后 56 秒板端采样中没有复现原先约 1 秒 commit 空洞，AWTK 动画持续按约 17ms 间隔提交。
+  - 采样结束后已杀掉设备上的 `mc-compositor` 和 `demo_animator` 测试进程。
+
+当前状态：
+- AWTK/MC 周期性卡顿的软件根因已修复并有本地回归 + 板端长采样证据。
+- 未自动提交代码。
+- 建议用户现场再观察当前 `/data/mc_stack` 包里的 AWTK demo；阶段性提交范围建议包含 `libmc/src/surface.c`、`tools/check-mc-dispatch-buffer-free-owner.sh`、`.history/task.list`、`.history/context`。
+
+---
+
+历史上下文：
+
+---
+
+最终现场确认（2026-07-03）：
+
+用户反馈：测试发现屏幕背光被关闭，背光问题已解决；现在 LVGL `demo-fullscreen` 和 `demo-popup` 可以正常显示。
+
+最终结论：
+- 黑屏的最终现场原因是屏幕背光关闭，不是 LVGL/demo/compositor/fb 写入链路本身没有输出。
+- 此前排查中已经证明：LVGL demo 能连接、commit，compositor 能合成，`mc-fill-client` 能写入 `/dev/fb0`，display sysfs 显示 framebuffer/layer/backlight 状态存在但现场仍黑屏；这一组证据与“背光实际关闭/未点亮”一致。
+- 已完成的软件侧修复仍有效：
+  - LVGL8 打包路径切到 `liblvgl8.a` / `lvgl-release-v8.1.0`。
+  - `start.sh` 默认启动 LVGL fullscreen，再启动 popup/toast；AWTK 改为可选。
+  - EGL dma-buf cache sync 与 EGLImage 失败后的 fallback。
+  - EGL fallback upload 按 buffer generation 节流。
+  - popup 默认宽度改为 384，满足 T507 Mali dma-buf pitch 64 字节对齐，避免 360 宽引发 fallback 长帧/闪烁。
+  - LVGL8 zero-copy flush 修复：避免 `lv_disp_flush_ready()` 在 `screen_transp=1` 时清空刚提交的 MC buffer。
+
+当前状态：
+- 用户现场确认 LVGL `demo-fullscreen` 和 `demo-popup` 已正常显示。
+- 本阶段可收尾。建议提交上述软件变更和回归脚本；提交说明中应注明黑屏最终为背光关闭，软件修改主要解决 LVGL8 迁移后的启动、显示稳定性和 T507 EGL 兼容性问题。
+
+---
+
+AWTK demo 能显示的解释（2026-07-02）：
+
+用户追问“AWTK 的 demo 为何可以正常显示”。已做只读代码对比：
+- 当前仓库 T507 AWTK 配置 `deps_source/T507/awtk/awtk-linux-fb/t5_awtk_config_define.py` 中 `LCD_DEVICES = "mc"`。
+- `deps_source/T507/awtk/awtk-linux-fb/awtk-port/egl_devices/mc/egl_devices.c` 说明 AWTK 通过 mc 后端接入：
+  - 连接 mc-compositor。
+  - 创建 `MC_ROLE_FULLSCREEN` + `MC_FMT_BGRA8888` 的 MC surface。
+  - 把每个 dma-buf 导入为 `EGLImageKHR` / `GL_TEXTURE_2D` / FBO。
+  - AWTK/nanovg/GLES 在 GPU 上直接画进 FBO。
+  - swap 时用 fence/glFinish 等待 GPU 写完，再 `mc_surface_commit_idx()`。
+- LVGL demo 路径不同：
+  - `examples/demo-fullscreen/main.c` 通过 `mc_surface_create_shm()` 创建 MC surface。
+  - `ports/lvgl/lv_port_mc.c` 让 LVGL8 CPU 直接写入两个 MC buffer，再 `mc_surface_commit_idx()`。
+  - 该路径会受 LVGL8 `screen_transp` 自动清屏、CPU cache sync、buffer 复用时机、alpha/透明背景等影响；AWTK GPU/FBO 路径不会经过这些 LVGL8 port 逻辑。
+- 源码中也保留旧的 `awtk-port/egl_devices/t507/egl_devices.c`，它是 `egl_for_t507` 直接 fbdev/EGL window surface 后端；如果现场说的 AWTK 正常显示是用这个旧/原生方式启动，它绕过 mc-compositor，不能证明当前 LVGL/MC 栈正常。
+
+当前判断：
+- 如果“AWTK 正常显示”指的是当前包里 `MC_START_AWTK=1 /data/mc_stack/start.sh` 启动的 mc 版 AWTK，那么它证明 compositor + LCD scanout 在 AWTK GPU-client 场景能工作，但不证明 LVGL CPU zero-copy 路径正确。
+- 如果“AWTK 正常显示”指的是旧 AWTK 原生 fbdev/EGL demo，那么它只能证明板载 LCD/背光在原生 AWTK 初始化路径下可用；它和当前 LVGL demo 不是同一条软件路径。
+- 下一步应先让用户确认 AWTK 是哪种运行方式，再决定继续查 LVGL 客户端 buffer 还是查 mc/display scanout。
+
+---
+
+最新黑屏调查（2026-07-02 15:20 UTC 左右）：
+
+用户在修复 LVGL8 zero-copy flush 后反馈“屏幕还是没有画面 / 仍然黑屏”。已重新定位为显示输出链路问题，而不是 LVGL/demo/compositor 内容问题。
+
+已确认的代码修复：
+- 参考 `main` 分支 LVGL9 的 `ports/lvgl/lv_port_mc.c`，确认 LVGL9 无 `lv_disp_flush_ready()` 自动清屏问题。
+- 当前 LVGL8 源码 `deps_source/T507/lvgl-release-v8.1.0/src/hal/lv_hal_disp.c` 中 `lv_disp_flush_ready()` 在 `LV_COLOR_SCREEN_TRANSP` 且 `driver->screen_transp=1` 时会 `lv_memset_00(draw_buf->buf_act, ...)`。
+- `ports/lvgl/lv_port_mc.c` 是 zero-copy，`buf_act` 就是已提交给 compositor 的 mc buffer，所以自动清零有采样前把画面清掉的风险。
+- 已在 `ports/lvgl/lv_port_mc.c` 增加：
+  - `lvgl8_flush_ready_without_autoclear()`：调用 `lv_disp_flush_ready()` 时临时关闭 `screen_transp`。
+  - `lvgl8_prepare_next_draw_buffer()`：提交当前 buffer 后等待下一块 buffer free，再清零下一块将被 LVGL 复用的 draw buffer。
+- 已新增 `tools/check-lvgl8-zero-copy-flush.sh` 检查上述约束。
+
+本轮本地验证：
+- `bash tools/check-lvgl8-zero-copy-flush.sh`：通过。
+- `bash tools/check-egl-texture-fallback.sh`：通过。
+- `bash tools/check-egl-cache-sync.sh`：通过。
+- `bash tools/check-start-script-lvgl-fullscreen.sh`：通过。
+- `bash tools/check-build-lvgl-package.sh`：通过。
+- `bash tools/check-hw-compose-trace.sh`：通过。
+- `bash -n build.sh ... tools/check-lvgl8-zero-copy-flush.sh`：通过。
+- `git diff --check`：通过。
+- `make wire-test`：通过。
+- `SKIP_AWTK=1 ./build.sh T507`：通过，生成 `output/T507/mc-T507-20260702-150126.tar.gz`，并重新编译/打包 `mc-compositor`、`demo-fullscreen`、`demo-popup`、`toast-daemon`。
+- `file output/T507/staging/bin/{mc-compositor,demo-fullscreen,demo-popup,toast-daemon}`：均为 ARM aarch64 ELF。
+
+设备部署与现象：
+- `output/T507/staging/scripts/deploy.sh` 已部署到 `/data/mc_stack/`。
+- 正式启动 `/data/mc_stack/start.sh` 后进程存在：
+  - `mc-compositor -v --backend egl --socket /tmp/mc.sock --input /dev/input/event1`
+  - `demo-fullscreen --socket /tmp/mc.sock --name dashboard --bg 0xFF205080`
+  - `demo-popup --socket /tmp/mc.sock --x 220 --y 120 --w 384 --h 240`
+- `log/adb-20260702-lvgl8-zero-copy/` 中拉回日志：
+  - `mc-compositor.log` 显示 `backend_egl: 1024x600 on Mali`，fullscreen/popup surface 均创建并 first commit。
+  - `compose(hw)` 持续绘制 `sid=1 role=1 1024x600` 和 `sid=2 role=2 384x240`，没有 EGL/fallback/error。
+  - `mc-dashboard.log`、`mc-popup.log`、`mc-toast.log` 显示客户端已 connected。
+
+黑屏隔离测试：
+- 用前台运行 EGL compositor + `mc-fill-client --color 0xFFFF0000` 做纯红全屏：
+  - compositor 收到 fill surface 和 first commit。
+  - `/dev/fb0` 两个半屏读回均为 `00 00 ff ff` 连续像素（BGRA 红，不透明）。
+  - `/sys/class/disp/disp/attr/sys` 显示 LCD output、backlight(255)、unblank、layer enable、addr `ff800000`。
+  - 用户现场仍黑屏。
+- 用 fb 后端 + `mc-fill-client --color 0xFFFF0000` 做纯红全屏：
+  - G2D 失败后 fallback 到 CPU。
+  - `/dev/fb0` 两个半屏读回仍为红色。
+  - 用户现场仍黑屏。
+- 用 fb1 后端 + `mc-fill-client --color 0xFFFF0000` 写 `/dev/fb1`：
+  - `/dev/fb1` 读回为红色。
+  - `disp sys` 仍显示 LCD scanout 绑定 fb0 地址 `ff800000`，不是 fb1。
+  - 用户现场仍黑屏。
+- 用 fb 后端 + `mc-fill-client --color 0xFFFFFFFF` 做全白全屏：
+  - `/dev/fb0` 两个半屏读回均为 `ff ff ff ff`。
+  - `disp sys` 显示 layer enable、crop 正常、backlight(255)、unblank。
+  - 用户现场仍黑屏。
+- 临时执行 `echo 1 > /sys/class/disp/disp/attr/colorbar` 做 Allwinner display 硬件 colorbar 测试：
+  - 用户确认“没有任何显示”。
+  - 已执行 `echo 0 > /sys/class/disp/disp/attr/colorbar` 关闭 colorbar。
+
+显示链路只读检查：
+- `/sys/class/disp/disp/attr/sys` 当前只报告 `screen 0`：
+  - `lcd output backlight(255) fps:59.x 1024x600`
+  - `mgr0 ... unblank`
+  - `BUF enable ... fb[1024,600] ... addr[ff800000]`
+- `/sys/class/graphics/fb0`：
+  - `modes=U:1024x600p-59`
+  - `stride=4096`
+  - `virtual_size=1024,1200`
+- `/sys/class/graphics/fb1`：
+  - `modes=U:1280x720p-0`
+  - `stride=5120`
+  - `virtual_size=1280,1440`
+- HDMI：
+  - `/sys/class/hdmi/hdmi/attr/hdmi_source` 显示 `HPD: 0`、`RxSense: 0`、`PhyPower: 0`，没有检测到 HDMI 接入/输出。
+- `/sys/class/disp/disp/attr/boot_para`：
+  - `init_disp=0`
+  - `disp_config0=1,0 - 0,0,0,0`
+  - `disp_config1=4,10 - 0,0,257,4`
+- `dmesg | grep -iE "disp|lcd|hdmi|tcon|backlight|panel|fb0|fb1"` 只有少量 HDMI/audio 相关信息，没有明显 panel/backlight 初始化日志。
+
+当前结论：
+- LVGL8 zero-copy flush 问题已修，相关回归和 T507 构建通过。
+- 目前“黑屏”已经不能由 LVGL/demo/EGLImage/compositor/fb 写入解释：即使写入全白 framebuffer、甚至开启 display colorbar，用户现场仍无显示。
+- 需要把下一步定位放到 T507 板级显示输出/面板启用/实际观看输出路径上，而不是继续改 LVGL 代码。
+
+当前阻塞/待确认：
+- 用户需确认现场看的屏幕是否是板载 LCD（screen0 lcd），不是 HDMI/其它外接显示。
+- 若确认是板载 LCD，下一步应检查板级面板电源/背光 GPIO/屏线/uboot 或系统显示初始化；软件层面可继续尝试 fb blank/unblank、runtime_enable、disp output 切换，但这已经是 display BSP/硬件状态，不是 mc demo 逻辑。
+
+---
+
+后续用户反馈：
+- 最新 demo 部署到设备后，基于 LVGL 的 demo 仍然闪烁。
+- 用户要求参考 `main` 分支（LVGL9）的代码解决问题。
+
+本轮工作策略：
+- 不切换分支、不回退当前 `mc-lgvl8` 工作区已有大量改动。
+- 使用 `git show main:<path>` / `git diff main -- <path>` 等只读方式对比 `main` 分支 LVGL9 代码。
+- 先完成根因调查和回归检查，再做最小修复。
+
+当前新问题：用户执行 `build.sh` 后，`output/T507/staging/bin` 下 demo 不全，缺少 popup 和 fullscreen demo。
+
+当前调查结论：
+- 当前 `output/T507/staging/bin` 只有 `awtk-demo`、`mc-bus-tool`、`mc-compositor`、`mc-fill-client`、`mc-launcher`，缺少 `demo-fullscreen`、`demo-popup`、`toast-daemon`。
+- `build.sh` 仍写死 LVGL9：
+  - 顶部说明仍提 `liblvgl9.a`
+  - `SKIP_LVGL` 自动检测检查 `deps_libs/$PLATFORM/lvgl/liblvgl9.a` 或 `deps_source/$PLATFORM/lvgl-release-v9.0/src`
+  - LVGL 构建/拷贝使用 `liblvgl9.a`
+  - SDK 使用 `deps_source/$PLATFORM/lvgl-release-v9.0`
+  - SDK README 仍写 LVGL 9.0 / `liblvgl9.a`
+- 当前项目已降级到 LVGL8，实际依赖是 `deps_libs/T507/lvgl/liblvgl8.a` 和 `deps_source/T507/lvgl-release-v8.1.0`。
+- 因此 `build.sh T507` 在 LVGL8 迁移后会推导 `SKIP_LVGL=1`，跳过 `make demos` 和 demo 拷贝，导致 staging/bin 缺少 LVGL demo。
+
+本轮修复结果：
+- `build.sh` 已从 LVGL9 检测/打包路径切到 LVGL8：
+  - 自动检测 `deps_libs/$PLATFORM/lvgl/liblvgl8.a`
+  - 自动检测 `deps_source/$PLATFORM/lvgl-release-v8.1.0/src` 和 `deps_libs/$PLATFORM/lvgl/lv_conf.h`
+  - SDK 打包 `liblvgl8.a`
+  - SDK README 文案改为 LVGL 8.1
+- `build.sh` 在 LVGL8 源码和 `lv_conf.h` 存在时，会在当前交叉编译环境中先执行：
+  - `make -C deps_libs/$PLATFORM/lvgl CROSS=1 ... clean`
+  - `make -C deps_libs/$PLATFORM/lvgl CROSS=1 ... -j$JOBS`
+- 这样避免复用本地宿主机验证时生成的 x86-64 `liblvgl8.a`，防止 T507 链接时报 `Relocations in generic ELF (EM: 62)`。
+
+已新增 `tools/check-build-lvgl-package.sh`：
+- 使用临时项目、假的 T507 env 和假的 `make`/`rsync`。
+- 临时项目只提供 `deps_libs/T507/lvgl/liblvgl8.a` 与 `deps_source/T507/lvgl-release-v8.1.0/src`。
+- 红灯阶段：旧 `build.sh` 下测试失败，`SKIP_LVGL=1`，`make demos` 未调用，`demo-fullscreen`、`demo-popup`、`toast-daemon` 未进入 staging/bin。
+- 绿灯阶段：当前 `build.sh` 下测试通过，输出 `build.sh rebuilds LVGL8 and stages LVGL demos`。
+- 测试还断言存在 LVGL8 源码时会调用 `make -C deps_libs/T507/lvgl` 重建静态库。
+
+本轮验证结果：
+- `bash tools/check-build-lvgl-package.sh`：通过。
+- `bash -n build.sh`：通过。
+- `bash -n tools/check-build-lvgl-package.sh`：通过。
+- `SKIP_AWTK=1 ./build.sh T507`：通过，生成 `output/T507/mc-T507-20260702-130724.tar.gz`。
+- `output/T507/staging/bin` 当前包含：
+  - `mc-compositor`
+  - `mc-fill-client`
+  - `mc-bus-tool`
+  - `mc-launcher`
+  - `demo-fullscreen`
+  - `demo-popup`
+  - `toast-daemon`
+- `file output/T507/staging/bin/demo-fullscreen output/T507/staging/bin/demo-popup output/T507/staging/bin/toast-daemon`：三个都是 ARM aarch64 ELF 可执行文件。
+- `ar p deps_libs/T507/lvgl/liblvgl8.a lv_timer.o > /tmp/lvgl8-lv_timer.o` 后执行 `file /tmp/lvgl8-lv_timer.o`：对象为 ARM aarch64 relocatable。
+- `git diff --check`：通过。
+- `rg -n "liblvgl9|lvgl-release-v9|LVGL 9|LVGL9|v9\\.0" build.sh tools/check-build-lvgl-package.sh Makefile deps_libs/T507/lvgl/Makefile README.md docs/PORTING.md docs/DESIGN.md`：无匹配。
+- 实际 T507 构建仍有既有警告：`compositor/compose.c` 中 `getenv` 隐式声明，缺少 `<stdlib.h>`；不属于本次 LVGL demo 缺失修复范围。
+
+当前状态：
+- 用户反馈的 `output/T507/staging/bin` 缺少 `demo-fullscreen`、`demo-popup` 的问题已通过实际 `build.sh T507` 验证修复。
+- 未自动提交代码。
+
+---
+
+后续新问题：用户反馈 T507 上 LVGL `demo-fullscreen` 是黑屏。
+
+本轮调查结论：
+- `examples/demo-fullscreen/main.c` 的 `build_ui()` 会设置非黑背景：
+  - 默认 `g_bg_color = 0x102028`
+  - `lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, LV_PART_MAIN)`
+  - 标题栏、clock、progress、marker 都有非黑颜色
+- LVGL8 当前配置为 `LV_COLOR_DEPTH=32`、`LV_COLOR_SCREEN_TRANSP=1`。
+- LVGL8 `lv_color_t` 32-bit 内存布局为 `{B,G,R,A}`，和项目 `MC_FMT_BGRA8888` 一致，因此不像是颜色通道顺序导致纯黑。
+- `demo-fullscreen` 通过 `MC_FMT_BGRA8888` + `MC_ROLE_FULLSCREEN` 创建 MC surface，`lv_port_mc.c` 直接让 LVGL 写入 MC surface 的两个 mmap buffer。
+- T507 的 `build.sh`/`start.sh` 默认 compositor backend 为 EGL，`backend_egl.c` 使用 EGL dma-buf import 让 Mali GPU 采样 client buffer。
+- 迁移后的关键路径变为：LVGL CPU 写 dma-buf mmap -> compositor EGL/Mali 采样该 dma-buf。
+- 原 `backend_egl.c` 没有在 GL 采样前做 dma-buf/cache sync；在 Allwinner BSP 上这会让 GPU 读到 stale/zero cache line，表现为 fullscreen LVGL 层黑屏或旧帧。
+- 现有 `backend_g2d.c` 已经有类似 cache flush 处理，说明项目内已有同类硬件 cache 一致性问题的参考实现。
+
+已新增回归检查：
+- `tools/check-egl-cache-sync.sh`
+  - 断言 `compositor/backend_egl.c` 定义/使用 `DMA_BUF_IOCTL_SYNC`
+  - 断言存在 `egl_cache_flush`
+  - 断言 `egl_draw_surface()` 在 GL sampling 前调用 `egl_cache_flush`
+- 红灯阶段：新增脚本在原 `backend_egl.c` 下失败，输出：
+  - `backend_egl.c does not define/use DMA_BUF_IOCTL_SYNC`
+  - `backend_egl.c does not provide an EGL cache flush helper`
+  - `egl_draw_surface() does not flush client dma-buf before GL sampling`
+
+已修改：
+- `compositor/backend_egl.c`
+  - 增加本地 `DMA_BUF_IOCTL_SYNC` / `dma_buf_sync` 定义，避免依赖 sysroot 是否提供 `<linux/dma-buf.h>`。
+  - 增加 Allwinner `/dev/cedar_dev` + `AW_MEM_FLUSH_CACHE_RANGE` cache flush 路径。
+  - `egl_priv` 增加 `cedar_fd`，`egl_open()` 打开，错误路径和 `egl_close()` 关闭。
+  - 新增 `egl_cache_flush()`，优先 cedar flush，失败后 fallback 到 `DMA_BUF_IOCTL_SYNC` start/end。
+  - `egl_draw_surface()` 在 `find_or_create_tex()` / `glDrawArrays()` 前对当前 `sf->bufs[idx]` 执行 `egl_cache_flush(p, b->map, b->size, b->shm_fd)`。
+- `tools/check-egl-cache-sync.sh`
+  - 新增回归检查脚本。
+
+本轮验证结果：
+- `bash tools/check-egl-cache-sync.sh`：通过，输出 `backend_egl flushes client dma-buf before GL sampling`。
+- `bash -n tools/check-egl-cache-sync.sh`：通过。
+- `bash -n build.sh`：通过。
+- `SKIP_AWTK=1 ./build.sh T507`：通过，生成 `output/T507/mc-T507-20260702-132643.tar.gz`。
+- `build.sh` 实际交叉编译了 `compositor/backend_egl.c`，并重新生成：
+  - `output/T507/staging/bin/mc-compositor`
+  - `output/T507/staging/bin/demo-fullscreen`
+  - `output/T507/staging/bin/demo-popup`
+  - `output/T507/staging/bin/toast-daemon`
+- `find output/T507/staging/bin -maxdepth 1 -type f -printf '%f\n' | sort` 包含：
+  - `demo-fullscreen`
+  - `demo-popup`
+  - `mc-bus-tool`
+  - `mc-compositor`
+  - `mc-fill-client`
+  - `mc-launcher`
+  - `toast-daemon`
+- `file output/T507/staging/bin/mc-compositor output/T507/staging/bin/demo-fullscreen`：两者均为 ARM aarch64 ELF。
+- `bash tools/check-build-lvgl-package.sh`：通过。
+- `make wire-test`：通过，输出 `mc-toast-wire-test: OK`。
+- `git diff --check`：通过。
+- 实际设备屏幕无法在当前环境直接确认，需用户部署最新 `output/T507/staging` 到 T507 后观察 `demo-fullscreen`。
+- 构建仍有既有 warning：`compositor/compose.c` 中 `getenv` 隐式声明，缺少 `<stdlib.h>`；不属于本轮黑屏修复范围。
+
+当前状态：
+- 从代码路径和构建验证看，黑屏根因已针对 T507 EGL dma-buf cache 一致性修复。
+- 未自动提交代码。
+
+---
+
+后续用户补充：
+- `mc-awtk.log` 是 AWTK 的日志，不能当作 LVGL fullscreen 的直接证据。
+- `start.sh` 没有启动 full。
+- `log/` 中 LVGL popup 和 full 仍黑屏。
+
+本轮新增证据：
+- `build.sh` 生成的 `output/T507/staging/scripts/start.sh` 当前逻辑是：
+  - 如果存在 `bin/awtk-demo`，启动 AWTK fullscreen；
+  - 只有没有 AWTK 时才 `elif` 启动 `demo-fullscreen`。
+- 因此包中带 AWTK 时，`start.sh` 默认不会启动 LVGL `demo-fullscreen`，这解释了用户看到的 full 未启动问题。
+- `log/mc-compositor.log` 中 `demo-popup` 创建了 `sid=2`，但 EGL 后端反复输出：
+  - `backend_egl: eglCreateImage(sid=2 buf=0): 0x3003`
+  - `backend_egl: eglCreateImage(sid=2 buf=1): 0x3003`
+  - `0x3003` 是 `EGL_BAD_ALLOC`。
+- `demo-fullscreen` 在日志后段出现为 `client cid=4 'demo-fs:dashboard'`、`surface sid=3 ... role=1`，但这不是当前 `start.sh` 默认逻辑的结果；需要先修启动脚本。
+- 结论：cache sync 不是完整根因。当前还必须修两个点：
+  - `start.sh` 默认拉起 LVGL fullscreen；
+  - EGLImage import 失败时不能直接跳过绘制，需要普通 GL texture CPU upload fallback。
+
+本轮新增红灯检查：
+- `tools/check-start-script-lvgl-fullscreen.sh`
+  - 当前失败，输出：
+    - `start.sh launches demo-fullscreen only as an awtk-demo fallback`
+    - `start.sh starts awtk-demo before LVGL demo-fullscreen`
+    - `start.sh does not gate optional awtk-demo autostart with MC_START_AWTK`
+- `tools/check-egl-texture-fallback.sh`
+  - 当前失败，输出：
+    - `backend_egl.c does not mark textures that need CPU upload fallback`
+    - `backend_egl.c does not create a GL texture fallback after EGLImage failure`
+    - `backend_egl.c does not upload client pixels into fallback textures`
+    - `backend_egl.c does not allocate CPU upload textures`
+    - `eglCreateImage failure path does not fall back to a CPU upload texture`
+    - `egl_draw_surface() does not refresh fallback textures`
+
+当前正在修改：
+- `build.sh`：把 start.sh 默认启动链路改为 LVGL fullscreen -> LVGL popup -> toast；AWTK 仅在 `MC_START_AWTK=1` 时显式启动，或在 LVGL fullscreen 不存在时兜底。
+- `compositor/backend_egl.c`：EGLImage import 失败时创建普通 GL texture，绘制前把 BGRA8888 mmap buffer 转成 RGBA 后 `glTexSubImage2D` 上传。
+
+本轮修复结果：
+- `build.sh` 生成的 `start.sh` 已改为：
+  - 默认先启动 `demo-fullscreen`，日志为 `/tmp/mc-dashboard.log`；
+  - 如果没有 `demo-fullscreen`，才用 `awtk-demo` fullscreen 兜底；
+  - 如需同时显式启动 AWTK fullscreen，设置 `MC_START_AWTK=1`；
+  - 之后启动 `demo-popup` 和 `toast-daemon`。
+- `compositor/backend_egl.c` 已增加 EGLImage import 失败 fallback：
+  - `struct egl_tex_entry` 增加 `cpu_upload` 标记；
+  - EGLImage 成功时仍走原 dma-buf 直采样；
+  - `eglCreateImageKHR` 返回 `EGL_NO_IMAGE_KHR` 时创建普通 `GL_TEXTURE_2D`；
+  - `egl_draw_surface()` 绘制前对 fallback texture 调用 `egl_upload_cpu_texture()`；
+  - 上传时把 mc buffer 的 BGRA8888 字节转换为 GL 可接受的 RGBA，再 `glTexSubImage2D()`。
+
+本轮验证结果：
+- `bash tools/check-start-script-lvgl-fullscreen.sh`：通过，输出 `start.sh defaults to LVGL fullscreen before optional AWTK`。
+- `bash tools/check-egl-texture-fallback.sh`：通过，输出 `backend_egl falls back to CPU texture upload when EGLImage import fails`。
+- `bash tools/check-egl-cache-sync.sh`：通过，输出 `backend_egl flushes client dma-buf before GL sampling`。
+- `bash tools/check-build-lvgl-package.sh`：通过，输出 `build.sh rebuilds LVGL8 and stages LVGL demos`。
+- `bash -n build.sh tools/check-build-lvgl-package.sh tools/check-start-script-lvgl-fullscreen.sh tools/check-egl-texture-fallback.sh tools/check-egl-cache-sync.sh`：通过。
+- `SKIP_AWTK=1 ./build.sh T507`：通过，生成 `output/T507/mc-T507-20260702-134953.tar.gz`。
+- 交叉构建确认 `compositor/backend_egl.c` 已用 T507 aarch64 工具链编译并链接进 `output/T507/staging/bin/mc-compositor`。
+- `output/T507/staging/scripts/start.sh` 现在默认启动 `demo-fullscreen`，再启动 `demo-popup` 和 `toast-daemon`。
+- `file output/T507/staging/bin/mc-compositor output/T507/staging/bin/demo-fullscreen output/T507/staging/bin/demo-popup output/T507/staging/bin/toast-daemon`：四个都是 ARM aarch64 ELF。
+- `find output/T507/staging/bin -maxdepth 1 -type f -printf '%f\n' | sort` 包含 `demo-fullscreen`、`demo-popup`、`toast-daemon`。
+- `git diff --check`：通过。
+- `make wire-test`：通过，输出 `mc-toast-wire-test: OK`。
+- 构建仍有既有 warning：`compositor/compose.c` 中 `getenv` 隐式声明，缺少 `<stdlib.h>`；不属于本轮 LVGL 黑屏修复范围。
+
+当前状态：
+- 本地能验证的启动脚本、fallback 代码和 T507 交叉构建均已完成。
+- 仍需用户把 `output/T507/staging` 部署到 T507，运行 `/data/mc_stack/start.sh` 后查看屏幕并提供新日志确认。
+
+---
+
+后续用户反馈：
+- `POP和full的画面在闪烁`，并更新了 `log/`。
+
+本轮新日志：
+- `log/mc-compositor.log`
+- `log/lv_port_mc.log`
+- `log/mc-dashboard.log`
+- `log/mc-popup.log`
+
+关键日志证据：
+- `mc-dashboard.log`：`[fs:dashboard] connected, screen=1024x600`，说明 `start.sh` 已启动 LVGL fullscreen。
+- `mc-popup.log`：popup 已连接并设置 hole。
+- `mc-compositor.log`：
+  - `client cid=1 'demo-fs:dashboard'`，`surface sid=1 ... role=1`，`first commit sid=1`
+  - `client cid=2 'demo-popup'`，`surface sid=2 ... role=2`，`first commit sid=2`
+  - popup 两个 buffer 仍无法 EGLImage import，但已进入 fallback：
+    - `backend_egl: eglCreateImage(sid=2 buf=0): 0x3003`
+    - `backend_egl: sid=2 buf=0 using CPU texture upload fallback`
+    - `backend_egl: eglCreateImage(sid=2 buf=1): 0x3003`
+    - `backend_egl: sid=2 buf=1 using CPU texture upload fallback`
+  - 没有看到客户端反复断连/重启，也没有 lifecycle 反复 HIDDEN/VISIBLE。
+- `lv_port_mc.log`：
+  - fullscreen 持续 full flush/commit，`ret=0`
+  - 启动早期短暂出现 `hidden=1`，但后续恢复 `hidden=0`。
+
+当前判断：
+- 闪烁不像是启动脚本或进程重启。
+- 更可能是 EGL fallback 的性能/同步问题：fullscreen 约每帧提交一次，popup fallback 目前在每次 `egl_draw_surface()` 都重新把 360x240 BGRA8888 转 RGBA 并 `glTexSubImage2D` 上传，即使 popup buffer 没有新 commit。
+- 因为 fullscreen 每次 commit 都触发合成，popup 的旧 buffer 会被重复 CPU 转换/上传，导致 compositor 帧时间不稳定，表现为 full 和 pop 同时闪/抖。
+- 下一步：给 server-side buffer 增加内容 generation，在 `mc_surface_commit()` 时递增；EGL texture cache 记录已准备/上传的 generation。只有 buffer generation 变化时才 cache flush / CPU upload fallback texture。
+
+本轮新增/更新回归检查：
+- `tools/check-egl-texture-fallback.sh` 增加断言：
+  - `content_gen`
+  - `uploaded_gen`
+  - `egl_upload_cpu_texture()` 对未变化 buffer 直接跳过
+- 红灯阶段失败：
+  - `backend_egl fallback upload is not keyed by committed buffer generation`
+  - `backend_egl fallback texture cache does not record uploaded generation`
+  - `egl_upload_cpu_texture() does not skip unchanged buffers`
+- `tools/check-egl-cache-sync.sh` 更新为检查 generation-aware texture prepare helper 中执行 `egl_cache_flush()`，并由 `egl_draw_surface()` 调用该 helper。
+
+本轮修复结果：
+- `compositor/surface.h`
+  - `struct mc_buf` 增加 `content_gen`。
+- `compositor/surface.c`
+  - `mc_surface_commit()` 每次 buffer commit 时递增对应 buffer 的 `content_gen`。
+- `compositor/backend_egl.c`
+  - `struct egl_tex_entry` 增加 `uploaded_gen`。
+  - `egl_upload_cpu_texture()` 先判断 `uploaded_gen == b->content_gen`，内容没变就跳过 cache flush 和 CPU upload。
+  - 对 EGLImage 直采样路径，也只在新 generation 首次采样前做 cache flush。
+  - 对 CPU fallback texture，只在对应 buffer 有新 commit 后进行 BGRA->RGBA 转换和 `glTexSubImage2D()`。
+
+本轮验证结果：
+- `bash tools/check-start-script-lvgl-fullscreen.sh`：通过。
+- `bash tools/check-egl-texture-fallback.sh`：通过。
+- `bash tools/check-egl-cache-sync.sh`：通过。
+- `bash tools/check-build-lvgl-package.sh`：通过。
+- `bash -n build.sh tools/check-build-lvgl-package.sh tools/check-start-script-lvgl-fullscreen.sh tools/check-egl-texture-fallback.sh tools/check-egl-cache-sync.sh`：通过。
+- `SKIP_AWTK=1 ./build.sh T507`：通过，生成 `output/T507/mc-T507-20260702-140302.tar.gz`。
+- `file output/T507/staging/bin/mc-compositor output/T507/staging/bin/demo-fullscreen output/T507/staging/bin/demo-popup output/T507/staging/bin/toast-daemon`：四个都是 ARM aarch64 ELF。
+- `make wire-test`：通过，输出 `mc-toast-wire-test: OK`。
+- `git diff --check`：通过。
+- 构建仍有既有 warning：`compositor/compose.c` 中 `getenv` 隐式声明，缺少 `<stdlib.h>`；不属于本轮闪烁修复范围。
+
+当前状态：
+- 本地能验证的 fallback 上传节流、cache sync 路径、脚本和 T507 交叉构建均已完成。
+- 仍需用户部署 `output/T507/staging` 到 T507，运行 `/data/mc_stack/start.sh` 后确认画面是否不再闪烁。
+
+---
+
+后续用户说明：
+- ADB 已连接，可以直接部署并查看日志。
+
+本轮 ADB 部署与日志采集：
+- 设备在线：`0402101560 device`。
+- 已停止旧进程：`adb shell /data/mc_stack/stop.sh` 输出 `stopped`。
+- 已清理旧部署目录并重新推送当前 `output/T507/staging/.` 到 `/data/mc_stack/`。
+- 已额外推送：
+  - `output/T507/staging/scripts/start.sh` -> `/data/mc_stack/start.sh`
+  - `output/T507/staging/scripts/stop.sh` -> `/data/mc_stack/stop.sh`
+- 已设置执行权限并确认设备端 `/data/mc_stack/bin` 包含：
+  - `demo-fullscreen`
+  - `demo-popup`
+  - `toast-daemon`
+  - `mc-compositor`
+  - `mc-bus-tool`
+  - `mc-fill-client`
+  - `mc-launcher`
+- 使用 `adb shell MC_COMPOSE_TRACE=1 /data/mc_stack/start.sh` 启动后，输出显示已启动：
+  - `/data/mc_stack/bin/mc-compositor -v --backend egl --socket /tmp/mc.sock --input /dev/input/event1`
+  - `/data/mc_stack/bin/demo-fullscreen --socket /tmp/mc.sock --name dashboard --bg 0xFF205080`
+  - `/data/mc_stack/bin/demo-popup --socket /tmp/mc.sock --x 220 --y 120 --w 360 --h 240`
+- 已等待 8 秒并拉回日志到 `log/adb-20260702-1420/`：
+  - `mc-compositor.log`
+  - `mc-dashboard.log`
+  - `mc-popup.log`
+  - `mc-toast.log`
+  - `lv_port_mc.log`
+
+本轮日志证据：
+- `mc-dashboard.log`：`[fs:dashboard] connected, screen=1024x600`
+- `mc-popup.log`：popup 已连接并设置 hole。
+- `mc-toast.log`：toast 已连接。
+- `mc-compositor.log`：
+  - fullscreen: `client cid=1 'demo-fs:dashboard'`，`surface sid=1 ... role=1`，`first commit sid=1`
+  - popup: `client cid=2 'demo-popup'`，`surface sid=2 ... role=2`，`first commit sid=2`
+  - popup 两个 buffer 仍 EGLImage import 失败并进入 fallback：
+    - `backend_egl: eglCreateImage(sid=2 buf=0): 0x3003`
+    - `backend_egl: sid=2 buf=0 using CPU texture upload fallback`
+    - `backend_egl: eglCreateImage(sid=2 buf=1): 0x3003`
+    - `backend_egl: sid=2 buf=1 using CPU texture upload fallback`
+  - 没有看到客户端反复断连/重启，也没有 lifecycle 反复变化。
+- 新发现：`MC_COMPOSE_TRACE=1` 未产生 `compose:` 行，原因是 `compositor/compose.c` 的 EGL `be->hw_compose` 分支在 CPU trace 逻辑前直接 return，当前 trace 只覆盖 CPU compose 路径。
+
+已新增诊断回归：
+- `tools/check-hw-compose-trace.sh`
+  - 红灯阶段：失败输出 `hw compose path does not honor MC_COMPOSE_TRACE`
+  - 绿灯阶段：通过，输出 `hw compose path emits MC_COMPOSE_TRACE diagnostics`
+
+本轮代码修改：
+- `compositor/compose.c`
+  - 增加 `<stdlib.h>` 和 `<time.h>` include。
+  - 在 `be->hw_compose` 分支读取 `MC_COMPOSE_TRACE`。
+  - trace 开启时输出每个硬件合成帧的 surface 绘制顺序、buffer index、buffer generation、rect，以及帧摘要 `compose(hw): n_vis=... drawn=... painted=... took=...us`。
+- `tools/check-hw-compose-trace.sh`
+  - 新增。
+
+当前验证：
+- `bash tools/check-hw-compose-trace.sh`：通过。
+- `bash tools/check-egl-texture-fallback.sh`：通过。
+- `bash tools/check-egl-cache-sync.sh`：通过。
+
+下一步：
+- 重新执行 `SKIP_AWTK=1 ./build.sh T507`。
+- 仅需重新部署更新后的 `mc-compositor` 和根目录/脚本（或全量部署也可）。
+- 再用 `MC_COMPOSE_TRACE=1 /data/mc_stack/start.sh` 启动，拉回日志，重点分析 `compose(hw)` 耗时、draw 顺序、sid/buf generation 是否异常。
+
+后续根因定位与最终修复：
+- 第二轮带 `compose(hw)` trace 的正式 360 宽日志在 `log/adb-20260702-1424/`：
+  - popup surface: `360x240 stride=1440`
+  - `eglCreateImage(sid=2 buf=0/1): 0x3003`，进入 CPU texture upload fallback
+  - 稳定运行时，每次 popup buffer/gen 切换都会出现约 61-66ms 的 `compose(hw)` 长帧
+  - 统计：`n=3050 slow_gt_5ms=274 max_us=66927 avg_us=6054.3`
+- 最小对比实验在 `log/adb-20260702-popup384/`：
+  - 使用 popup `--w 384 --h 240`
+  - popup surface: `384x240 stride=1536`
+  - 没有 `eglCreateImage`/fallback 警告
+  - 稳定运行时不再出现周期性 61-66ms fallback 长帧
+  - 统计：`n=1651 slow_gt_5ms=19 max_us=17044 avg_us=820.5`，慢帧集中在 popup 首次接入/初始化阶段
+- 根因确认：
+  - T507 Mali EGL dma-buf import 对 BGRA buffer pitch 有 64 字节对齐要求。
+  - 360 宽 BGRA8888 的 stride=1440，不满足 64 字节对齐，导致 popup EGLImage import 失败。
+  - fallback 路径虽然可显示，但 popup 每次内容更新都触发 CPU upload，形成周期性 61-66ms 长帧，表现为 popup/fullscreen 闪烁或顿闪。
+  - 384 宽 BGRA8888 的 stride=1536，满足 64 字节对齐，EGLImage import 成功，周期性长帧消失。
+
+最终代码修改：
+- `build.sh`
+  - 生成的正式 `start.sh` 中 `demo-popup` 默认参数从 `--w 360 --h 240` 改为 `--w 384 --h 240`。
+- `tools/check-start-script-lvgl-fullscreen.sh`
+  - 新增检查：禁止正式 `start.sh` 以 `--w 360` 启动 popup，并要求使用 T507 EGL-safe 的 `--w 384`。
+- `compositor/compose.c`
+  - 保留 `MC_COMPOSE_TRACE` 对 EGL 硬件合成路径的诊断支持，用于后续定位 GPU compose 问题。
+- `tools/check-hw-compose-trace.sh`
+  - 新增硬件合成 trace 回归检查。
+
+最终正式设备验证：
+- 重新执行 `SKIP_AWTK=1 ./build.sh T507`：通过，生成 `output/T507/mc-T507-20260702-143653.tar.gz`。
+- 已部署正式构建到设备，并确认 `/data/mc_stack/start.sh`：
+  - `demo-popup --socket /tmp/mc.sock --x 220 --y 120 --w 384 --h 240`
+- 使用正式脚本启动：
+  - `adb shell MC_COMPOSE_TRACE=1 /data/mc_stack/start.sh`
+  - 输出确认运行：
+    - `mc-compositor`
+    - `demo-fullscreen`
+    - `demo-popup --w 384 --h 240`
+- 正式验证日志在 `log/adb-20260702-final384/`：
+  - popup surface: `384x240 stride=1536`
+  - `awk '/surface sid=2/ ... /eglCreateImage|fallback|[W]|[E]/ ...'` 只输出 surface 行，没有 EGL/fallback/warn/error。
+  - compose 统计：`n=1893 slow_gt_5ms=17 max_us=17045 avg_us=772.8`，慢帧集中在 popup 首次接入后约 0.27s，稳定期无周期性 61-66ms 长帧。
+  - 客户端日志：
+    - fullscreen connected
+    - popup connected 并设置 hole
+    - toast connected
+
+最终本地验证：
+- `bash tools/check-start-script-lvgl-fullscreen.sh`：通过。
+- `bash tools/check-hw-compose-trace.sh`：通过。
+- `bash tools/check-egl-texture-fallback.sh`：通过。
+- `bash tools/check-egl-cache-sync.sh`：通过。
+- `bash tools/check-build-lvgl-package.sh`：通过。
+- `bash -n build.sh tools/check-build-lvgl-package.sh tools/check-start-script-lvgl-fullscreen.sh tools/check-egl-texture-fallback.sh tools/check-egl-cache-sync.sh tools/check-hw-compose-trace.sh`：通过。
+- `make wire-test`：通过，输出 `mc-toast-wire-test: OK`。
+- `git diff --check`：通过。
+- `file output/T507/staging/bin/mc-compositor output/T507/staging/bin/demo-fullscreen output/T507/staging/bin/demo-popup output/T507/staging/bin/toast-daemon`：均为 ARM aarch64 ELF。
+
+当前状态：
+- 设备上当前运行的是正式修复后的 `start.sh` 启动结果，可让用户直接看屏确认。
+- 未自动提交代码。
+
+---
+
+以下为上一阶段 LVGL8 迁移上下文。
+
+用户需求：`T507-lvgl/` 中是 T507 适配版本的 LVGL 8，要求把当前项目中的 LVGL 降级适配到该 LVGL 8。
+
+# 启动检查
+
+- `.history/task.list` 和 `.history/context` 原先不存在。
+- 用户说明：这是从主分支切换过来的分支，原 `.history` 等记录在主分支；当前分支不读取/搬运主分支 `.history`，本次任务使用当前分支新建记录。
+- 当前目录是 Git 仓库。
+- `git status --short` 显示已有未提交状态：
+  - `M deps_libs/T507/lvgl/liblvgl9.a`
+  - `M deps_libs/T507/lvgl/lv_conf.h`
+  - `?? T507-lvgl/`
+  - `?? how-user ieai -p Linger -p State`
+- 这些改动视为用户已有状态，不能回退或覆盖无关内容。
+
+# 已读取的重要文件
+
+- `Makefile`
+- `deps_libs/T507/lvgl/Makefile`
+- `deps_libs/T507/lvgl/lv_conf.h`
+- `ports/lvgl/lv_port_mc.c`
+- `ports/lvgl/lv_port_mc.h`
+- `examples/demo-fullscreen/main.c`
+- `examples/demo-popup/main.c`
+- `examples/toast-daemon/main.c`
+- `T507-lvgl/T507/lvgl/lvgl.h`
+- `T507-lvgl/T507/lvgl/lv_conf.h`
+- `T507-lvgl/T507/makefile`
+- `T507-lvgl/T507/porting.c`
+- `T507-lvgl/T507/lv_drv_conf.h`
+
+# 关键发现
+
+- 当前顶层 `Makefile` 明确使用 LVGL 9：
+  - `LVGL_SRC_DIR := deps_source/$(LVGL_PLATFORM)/lvgl-release-v9.0`
+  - `LVGL_LIB := $(LVGL_LIB_DIR)/liblvgl9.a`
+  - include 包含 `deps_source/T507/lvgl-release-v9.0` 和 `deps_libs/T507/lvgl`
+- `deps_libs/T507/lvgl/Makefile` 从 `../../../deps_source/T507/lvgl-release-v9.0/src` 构建 `liblvgl9.a`。
+- `ports/lvgl/lv_port_mc.c` 使用 LVGL 9 API：
+  - `lv_display_t`
+  - `lv_display_create`
+  - `lv_display_set_buffers`
+  - `lv_display_set_flush_cb`
+  - `lv_display_set_flush_wait_cb`
+  - `lv_display_flush_is_last`
+  - `lv_display_flush_ready`
+  - `lv_indev_create`
+  - `lv_indev_set_type/read_cb/display`
+  - `lv_display_delete`
+  - `lv_tick_set_cb`
+- `T507-lvgl/T507/lvgl/lvgl.h` 显示版本为 LVGL 8.1.0。
+- `T507-lvgl/T507/makefile` 当前默认输出 `bin/liblvgl.a`，源码来自 `T507-lvgl/T507/lvgl` 全树，并额外编译 `porting.c`。
+- `T507-lvgl/T507/porting.c` 展示 LVGL 8 的显示/输入注册方式：`lv_disp_draw_buf_t`、`lv_disp_drv_t`、`lv_disp_drv_register`、`lv_indev_drv_t`、`lv_indev_drv_register`。
+- 应用层需要替换的明显 LVGL 9 API：
+  - `lv_screen_active()` -> `lv_scr_act()`
+  - `lv_button_create()` -> `lv_btn_create()`
+  - `lv_display_get_default()` -> `lv_disp_get_default()`
+- `T507-lvgl/T507/lvgl/lv_conf.h` 中 `LV_COLOR_DEPTH=32`，但 `LV_COLOR_SCREEN_TRANSP=0`，当前项目依赖弹窗/toast 透明背景，需要评估并可能改为 1。
+
+# 已执行命令
+
+- `git rev-parse --is-inside-work-tree`
+- `git status --short`
+- `rg --files ...`
+- 多次 `sed -n` 读取相关 Makefile、端口层和示例代码
+- `rg -n` 搜索 LVGL 9 API 使用点
+- `find ... | wc -l` 对比 LVGL 源码文件数量
+- `make wire-test`：通过，输出 `mc-toast-wire-test: OK`
+- LVGL 主版本契约红灯检查：使用 `deps_source/T507/lvgl-release-v9.0` 编译时按预期失败，错误为 `project must build against LVGL 8`
+- `mkdir -p deps_source/T507`
+- `cp -a T507-lvgl/T507/lvgl deps_source/T507/lvgl-release-v8.1.0`
+- 复制后读取 `deps_source/T507/lvgl-release-v8.1.0/lvgl.h`，确认 `LVGL_VERSION_MAJOR 8`、`LVGL_VERSION_MINOR 1`
+- `cp T507-lvgl/T507/lvgl/lv_conf.h deps_libs/T507/lvgl/lv_conf.h`
+- LVGL 主版本契约绿灯检查：使用 `deps_source/T507/lvgl-release-v8.1.0` 编译通过
+- `cc ... -c ports/lvgl/lv_port_mc.c ...`：迁移前按预期失败，错误集中在 LVGL9 的 `lv_display_t/lv_display_*` 和 `lv_indev_create` 等 API
+- `cc ... -c ports/lvgl/lv_port_mc.c ...`：迁移后通过
+- 三个 demo 对象文件使用 LVGL8 头文件编译通过；第二次验证加了 `-Werror=implicit-function-declaration`
+- 检查到 `deps_libs/T507/lvgl/liblvgl9.a` 仍被 Git 跟踪，后续需要移除旧库产物
+- `make -C deps_libs/T507/lvgl clean`
+- `make -C deps_libs/T507/lvgl`：生成 `liblvgl8.a`；首次构建发现 flex/grid 隐式声明警告，补 include 后重建输出干净
+- `make wire-test`：修改后通过，输出 `mc-toast-wire-test: OK`
+- `make demos`：首次失败，原因是 `build/libmc.a` 内对象为 AArch64，宿主机链接器报 `file in wrong format`
+- `ar p build/libmc.a connect.o > /tmp/mc-connect.o && file /tmp/mc-connect.o`：确认旧对象为 ARM aarch64
+- `make clean`
+- `make demos`：清理旧 build 后通过，生成 `build/demo-fullscreen`、`build/demo-popup`、`build/toast-daemon`
+- `make -B demos`：强制重编译三个 demo 通过
+- `rm -rf deps_source/T507/lvgl-release-v9.0`：删除旧 LVGL9 源码目录
+- `command -v aarch64-linux-gnu-gcc`、`command -v aarch64-linux-gnu-ar`：当前环境未找到 T507 交叉工具链
+- `rg -n "liblvgl9|lvgl-release-v9|LVGL 9|LVGL9|lv_display_|lv_button_create|lv_screen_active|lv_display_get_default" ...`：当前构建/文档范围未发现残留
+- `git diff --check`：通过
+- `git status --short --untracked-files=normal`：确认旧 LVGL9 源码和库为删除状态，新 LVGL8 源码与 `liblvgl8.a` 为新增状态
+- 本地审查发现 include 顺序问题：源码目录在前时实际使用 `deps_source/T507/lvgl-release-v8.1.0/lv_conf.h`，导致 `deps_libs/T507/lvgl/lv_conf.h` 的 `LV_COLOR_SCREEN_TRANSP 1` 未生效；已改为配置目录优先
+- 删除 `deps_source/T507/lvgl-release-v8.1.0/lv_conf.h`，避免源码树内配置副本遮蔽 `deps_libs/T507/lvgl/lv_conf.h`
+- 重新预处理检查确认 `LV_COLOR_SCREEN_TRANSP 1`，`cc -H` 确认实际读取 `deps_libs/T507/lvgl/lv_conf.h`
+- 调整 include 顺序后重新执行：`make -C deps_libs/T507/lvgl clean`、`make -C deps_libs/T507/lvgl`、`make clean`、`make`、`make wire-test`、`make -B demos`
+
+# 修改过的文件
+
+- `.history/task.list`
+- `.history/context`
+- `docs/superpowers/plans/2026-07-01-t507-lvgl8-mc-port.md`
+- `deps_source/T507/lvgl-release-v8.1.0/`
+- `deps_libs/T507/lvgl/lv_conf.h`：替换为 LVGL8 配置，并设置 `LV_COLOR_SCREEN_TRANSP 1`
+- `deps_libs/T507/lvgl/Makefile`：从 `deps_source/T507/lvgl-release-v8.1.0/src` 构建 `liblvgl8.a`，并让 `deps_libs/T507/lvgl/lv_conf.h` 优先于源码自带配置
+- `Makefile`：顶层 LVGL 路径切到 `deps_source/T507/lvgl-release-v8.1.0` 和 `liblvgl8.a`，并让配置目录 include 优先
+- `ports/lvgl/lv_port_mc.c`：迁移到 LVGL8 `lv_disp_drv_t/lv_disp_draw_buf_t/lv_indev_drv_t`，新增 `custom_tick_get`
+- `ports/lvgl/lv_port_mc.h`：更新 LVGL8 full_refresh 说明
+- `examples/demo-fullscreen/main.c`：`lv_screen_active` 改为 `lv_scr_act`
+- `examples/demo-popup/main.c`：`lv_screen_active` 改为 `lv_scr_act`，`lv_button_create` 改为 `lv_btn_create`
+- `examples/toast-daemon/main.c`：`lv_screen_active` 改为 `lv_scr_act`，`lv_display_get_default` 改为 `lv_disp_get_default`
+- `deps_source/T507/lvgl-release-v8.1.0/lvgl.h`：补充导出 `src/widgets/lv_btn.h`，解决 `lv_btn_create` 隐式声明
+- `deps_source/T507/lvgl-release-v8.1.0/src/extra/lv_extra.c`：补充 `layouts/lv_layouts.h`，解决 `lv_flex_init/lv_grid_init` 隐式声明
+- `deps_source/T507/lvgl-release-v8.1.0/lv_conf.h`：删除源码树内配置副本，配置统一来自 `deps_libs/T507/lvgl/lv_conf.h`
+- `deps_libs/T507/lvgl/liblvgl9.a`：删除旧 LVGL9 静态库，项目改用 `liblvgl8.a`
+- `deps_source/T507/lvgl-release-v9.0/`：删除旧 LVGL9 源码树
+- `README.md`、`docs/PORTING.md`、`docs/DESIGN.md`、demo 注释：更新当前 LVGL 版本、路径和库名说明
+- `.gitignore`：LVGL 静态库白名单从 `liblvgl9.a` 改为 `liblvgl8.a`
+
+# 验证结果
+
+- 非 LVGL 基线：`make wire-test` 通过。
+- LVGL8 契约测试红灯阶段：已确认当前 LVGL9 路径会失败。
+- LVGL8 契约测试绿灯阶段：通过。
+- `ports/lvgl/lv_port_mc.c` LVGL8 编译检查：通过。
+- demo 对象文件 LVGL8 编译检查：通过。
+- `deps_libs/T507/lvgl/liblvgl8.a` 构建：通过。
+- 修改后 `make wire-test`：通过。
+- `make demos`：通过。首次失败为旧 build 缓存架构不匹配，清理后通过。
+- `make -B demos`：通过。
+- `make`：通过；有一个既有警告，`compositor/compose.c` 使用 `getenv` 但缺少 `<stdlib.h>`，未在本次 LVGL 迁移中扩大修改。
+- `git diff --check`：通过。
+- T507 交叉验证未运行：当前环境没有 `aarch64-linux-gnu-gcc` 和 `aarch64-linux-gnu-ar`。
+- 最终配置来源检查：`LV_COLOR_SCREEN_TRANSP=1`，且 `lv_conf.h` 来自 `deps_libs/T507/lvgl/lv_conf.h`。
+- 调整 include 顺序后的最终验证：
+  - `make -C deps_libs/T507/lvgl`：通过，生成 `liblvgl8.a`
+  - `make`：通过；仍有既有 `compositor/compose.c` 的 `getenv` 警告
+  - `make wire-test`：通过
+  - `make -B demos`：通过
+  - 旧 LVGL9 当前构建/文档范围引用搜索：无匹配
+  - `git diff --check`：通过
+
+# 下一步建议
+
+建议提交范围：LVGL8 源码新增、LVGL9 源码/库删除、`liblvgl8.a` 新增、Makefile/config/port/demo/docs 更新、`.history` 和计划文档。
