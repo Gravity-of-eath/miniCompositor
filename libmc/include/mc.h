@@ -104,7 +104,8 @@ int mc_surface_request_focus(mc_surface_t *);
 int mc_surface_show(mc_surface_t *);
 
 /* 隐藏表面并失去焦点。
- * - 设置 client_hidden=1，停止渲染和输入分发。
+ * - 设置 client_hidden=1，MC 不再把该表面合成到 FB，也不再分发输入。
+ * - 客户端仍可继续渲染和提交，MC 会保留最新已提交 buffer。
  * - 触发 lifecycle 事件：MC_LIFECYCLE_HIDDEN_BY_USER。
  * 返回 0 成功，负数为 MC_E_* 错误码。*/
 int mc_surface_hide(mc_surface_t *);

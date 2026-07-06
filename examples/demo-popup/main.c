@@ -33,7 +33,8 @@ static mc_ctx_t  *g_ctx;
 static lv_obj_t  *g_dot;
 static int        g_ok_count = 0;
 
-/* Lifecycle: pause LVGL ticks when HIDDEN to save CPU. */
+/* Lifecycle is logged for diagnostics, but rendering stays at normal cadence
+ * while HIDDEN so the compositor always has a fresh frame ready to show. */
 static int        g_hidden  = 0;
 
 static void on_lifecycle(const mc_event_t *ev, void *user)
@@ -41,11 +42,12 @@ static void on_lifecycle(const mc_event_t *ev, void *user)
     (void)user;
     if (ev->kind != MC_EV_LIFECYCLE) return;
     int hide = (ev->lc.state == MC_LIFECYCLE_HIDDEN
-             || ev->lc.state == MC_LIFECYCLE_SUSPENDED);
+             || ev->lc.state == MC_LIFECYCLE_SUSPENDED
+             || ev->lc.state == MC_LIFECYCLE_HIDDEN_BY_USER);
     if (hide != g_hidden) {
         g_hidden = hide;
         fprintf(stderr, "[popup] lifecycle: %s\n",
-                g_hidden ? "HIDDEN (pausing)" : "VISIBLE (resuming)");
+                g_hidden ? "HIDDEN (keep rendering)" : "VISIBLE");
     }
 }
 
@@ -270,16 +272,10 @@ int main(int argc, char **argv)
             fprintf(stderr, "[popup] compositor went away, exiting\n");
             break;
         }
-        if (!g_hidden) {
-            tick_anim();
-            lv_timer_handler();
-            struct timespec ts = { 0, 16 * 1000 * 1000 };
-            nanosleep(&ts, NULL);
-        } else {
-            lv_timer_handler();   /* still drain mc events via indev path */
-            struct timespec ts = { 0, 200 * 1000 * 1000 };
-            nanosleep(&ts, NULL);
-        }
+        tick_anim();
+        lv_timer_handler();
+        struct timespec ts = { 0, 16 * 1000 * 1000 };
+        nanosleep(&ts, NULL);
     }
 
     fprintf(stderr, "[popup] exiting\n");

@@ -33,8 +33,8 @@ static void on_sig(int sig) { (void)sig; s_running = 0; }
 static lv_obj_t *g_bus_label;
 static int       g_bus_recv_count;
 
-/* Lifecycle: when HIDDEN we skip lv_timer_handler entirely to save CPU.
- * VISIBLE (default before any event arrives) means full speed. */
+/* Lifecycle is logged for diagnostics, but rendering stays at normal cadence
+ * while HIDDEN so the compositor always has a fresh frame ready to show. */
 static int       g_hidden = 0;
 
 /* App-switching support: a Bus message on topic "app/focus" with payload
@@ -52,11 +52,12 @@ static void on_bus(const mc_event_t *ev, void *user)
     (void)user;
     if (ev->kind == MC_EV_LIFECYCLE) {
         int hide = (ev->lc.state == MC_LIFECYCLE_HIDDEN
-                 || ev->lc.state == MC_LIFECYCLE_SUSPENDED);
+                 || ev->lc.state == MC_LIFECYCLE_SUSPENDED
+                 || ev->lc.state == MC_LIFECYCLE_HIDDEN_BY_USER);
         if (hide != g_hidden) {
             g_hidden = hide;
             fprintf(stderr, "[fs] lifecycle: %s\n",
-                    g_hidden ? "HIDDEN (pausing ticks)" : "VISIBLE (resuming)");
+                    g_hidden ? "HIDDEN (keep rendering)" : "VISIBLE");
         }
         return;
     }
@@ -375,22 +376,10 @@ int main(int argc, char **argv)
             fprintf(stderr, "[fs] compositor went away, exiting\n");
             break;
         }
-        /* Even while hidden, we still need to drain mc_dispatch so we
-         * see the next VISIBLE event. lv_indev's read_cb does that for
-         * us, but only when we run the LVGL pipeline. Solution: when
-         * hidden, just drain manually via the indev path (which calls
-         * our event_cb) by running lv_timer_handler at low rate -- it's
-         * almost free since nothing is invalidated. */
-        if (!g_hidden) {
-            tick_anim(bar_w);
-            lv_timer_handler();
-            struct timespec ts = { 0, 16 * 1000 * 1000 };  /* 60Hz */
-            nanosleep(&ts, NULL);
-        } else {
-            lv_timer_handler();   /* still pumps indev → drains mc events */
-            struct timespec ts = { 0, 200 * 1000 * 1000 }; /* 5Hz */
-            nanosleep(&ts, NULL);
-        }
+        tick_anim(bar_w);
+        lv_timer_handler();
+        struct timespec ts = { 0, 16 * 1000 * 1000 };  /* 60Hz */
+        nanosleep(&ts, NULL);
     }
 
     fprintf(stderr, "[fs] exiting\n");

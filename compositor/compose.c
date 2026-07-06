@@ -163,18 +163,7 @@ void mc_compose_frame(struct mc_server *s, struct mc_backend *be)
         for (int i = 0; i < MC_MAX_SURFACES; i++) {
             struct mc_surface *sf = &s->surfaces[i];
             if (sf->sid == 0) continue;
-            if (sf->pending_idx < 0) continue;
-            int prev = sf->cur_scanout;
-            int newi = sf->pending_idx;
-            sf->cur_scanout = newi;
-            sf->pending_idx = -1;
-            sf->pending_dmg_n = 0;
-            sf->bufs[newi].state = MC_BUF_SCANOUT;
-            if (prev >= 0 && prev != newi) {
-                sf->bufs[prev].state = MC_BUF_FREE;
-                uint64_t one = 1;
-                if (sf->event_fd > 0) { ssize_t wr = write(sf->event_fd, &one, sizeof(one)); (void)wr; }
-            }
+            (void)mc_surface_latch_pending(sf);
         }
         return;
     }
@@ -428,25 +417,7 @@ void mc_compose_frame(struct mc_server *s, struct mc_backend *be)
     for (int i = 0; i < MC_MAX_SURFACES; i++) {
         struct mc_surface *sf = &s->surfaces[i];
         if (sf->sid == 0) continue;
-        if (sf->pending_idx < 0) continue;
-
-        int prev = sf->cur_scanout;
-        int newi = sf->pending_idx;
-        sf->cur_scanout = newi;
-        sf->pending_idx = -1;
-        sf->pending_dmg_n = 0;
-        sf->bufs[newi].state = MC_BUF_SCANOUT;
-
-        if (prev >= 0 && prev != newi) {
-            sf->bufs[prev].state = MC_BUF_FREE;
-            uint64_t one = 1;
-            if (sf->event_fd > 0) {
-                ssize_t wr = write(sf->event_fd, &one, sizeof(one));
-                (void)wr;
-            }
-            LOG_D("rotate sid=%u prev=%d -> newi=%d, buf%d FREE",
-                  sf->sid, prev, newi, prev);
-        }
+        (void)mc_surface_latch_pending(sf);
     }
 
     static unsigned frame_seq = 0;

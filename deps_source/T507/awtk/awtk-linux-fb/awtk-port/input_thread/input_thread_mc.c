@@ -11,7 +11,7 @@
  * Threading: one tk_thread polls mc_dispatch on the shared mc_ctx_t
  * (provided by lcd_linux_mc_get_ctx()). Bus and lifecycle events are
  * drained but not yet routed -- AWTK currently has no consumer for
- * them; lifecycle pause/resume hooks could be added here later.
+ * them beyond the visibility hint consumed by the mc EGL backend.
  */
 
 #ifdef WITH_LCD_LINUX_MC
@@ -32,7 +32,7 @@
 /* Provided by awtk-port/egl_devices/mc/egl_devices.c — same compositor
  * connection the lcd backend is using, plus the fullscreen surface so we
  * can call mc_surface_request_focus() in response to bus messages, and
- * the hidden-state hint the lcd backend consults to throttle. */
+ * the hidden-state hint the lcd backend exposes for visibility queries. */
 extern mc_ctx_t     *lcd_linux_mc_get_ctx (void);
 extern mc_surface_t *lcd_linux_mc_get_surf(void);
 extern void          lcd_linux_mc_set_hidden(int h);
@@ -109,7 +109,8 @@ static void *mc_input_thread_proc(void *arg)
                      || ev.lc.state == MC_LIFECYCLE_HIDDEN_BY_USER);
             lcd_linux_mc_set_hidden(hide);
             log_info("input_thread_mc: lifecycle state=%d %s\n",
-                     ev.lc.state, hide ? "HIDDEN (paused)" : "VISIBLE (resumed)");
+                     ev.lc.state,
+                     hide ? "HIDDEN (keep rendering)" : "VISIBLE");
             continue;
         }
         if (ev.kind == MC_EV_BUS) {

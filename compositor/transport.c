@@ -269,6 +269,21 @@ static int handle_commit(struct mc_server *s, struct mc_client *c,
         return 0;
     }
 
+    /* Hidden/occluded clients still render at their normal cadence so the
+     * compositor always holds a fresh frame. Latch their pending buffer now
+     * to release the previous scanout back to the client, but do not schedule
+     * FB composition: compose.c will continue to skip them until lifecycle
+     * makes them visible again. */
+    if (sf->client_hidden || sf->occluded) {
+        LOG_D("commit sid=%u latched without FB compose (%s%s)",
+              sid,
+              sf->client_hidden ? "hidden" : "",
+              sf->occluded ? "occluded" : "");
+        (void)mc_surface_latch_pending(sf);
+        mc_lifecycle_recompute(s);
+        return 0;
+    }
+
     if (first_commit) {
         /* Order matters here. cur_scanout transitions from -1 to a real
          * buffer index inside mc_compose_frame (the "rotate" step). So we

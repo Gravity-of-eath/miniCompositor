@@ -13,8 +13,9 @@ enum { MC_BUF_FREE = 0, MC_BUF_READY = 1, MC_BUF_SCANOUT = 2 };
 
 /* Surface lifecycle state. Sent to clients as SV_LIFECYCLE.
  *   VISIBLE: surface is on-screen (possibly partly occluded — still VISIBLE)
- *   HIDDEN:  surface is fully occluded by an opaque surface above it;
- *            client can skip rendering to save CPU until VISIBLE again
+ *   HIDDEN:  surface is not drawn to FB because it is fully occluded or
+ *            client-hidden. Clients may keep committing; MC latches those
+ *            buffers so VISIBLE can show the newest frame immediately.
  *   SUSPENDED / RESUMED: reserved for future resource-pressure policy,
  *            not emitted by the compositor today
  */
@@ -125,6 +126,13 @@ void mc_surface_destroy_for_client(struct mc_server *s, int client_slot);
  * dmg/n_dmg may be NULL/0 ("no damage info, treat as full surface"). */
 int mc_surface_commit(struct mc_surface *sf, int buf_idx,
                       const struct mc_rect_i *dmg, int n_dmg);
+
+/* Rotate a pending commit into cur_scanout and release the previous scanout
+ * buffer back to the client. Returns 1 if a pending buffer was latched, 0 if
+ * there was nothing to do. This is intentionally separate from FB drawing so
+ * hidden/occluded surfaces can keep their latest committed content without
+ * being composited to the framebuffer. */
+int mc_surface_latch_pending(struct mc_surface *sf);
 
 /* Walk visible surfaces in z-order ascending (bottom -> top). cb returns 0 to continue, !=0 to stop. */
 void mc_surface_foreach_visible(struct mc_server *s,

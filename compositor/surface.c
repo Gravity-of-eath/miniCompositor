@@ -206,6 +206,31 @@ int mc_surface_commit(struct mc_surface *sf, int buf_idx,
     return MC_OK;
 }
 
+int mc_surface_latch_pending(struct mc_surface *sf)
+{
+    if (!sf || sf->pending_idx < 0) return 0;
+
+    int prev = sf->cur_scanout;
+    int newi = sf->pending_idx;
+    sf->cur_scanout = newi;
+    sf->pending_idx = -1;
+    sf->pending_dmg_n = 0;
+    sf->bufs[newi].state = MC_BUF_SCANOUT;
+
+    if (prev >= 0 && prev != newi) {
+        sf->bufs[prev].state = MC_BUF_FREE;
+        uint64_t one = 1;
+        if (sf->event_fd > 0) {
+            ssize_t wr = write(sf->event_fd, &one, sizeof(one));
+            (void)wr;
+        }
+        LOG_D("latch sid=%u prev=%d -> newi=%d, buf%d FREE",
+              sf->sid, prev, newi, prev);
+    }
+
+    return 1;
+}
+
 /* Bubble sort by z_order asc; few surfaces so O(n^2) is fine. */
 static int compare_z(const void *a, const void *b)
 {

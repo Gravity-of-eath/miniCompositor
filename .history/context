@@ -1,5 +1,71 @@
 # 当前上下文
 
+日期：2026-07-06
+
+---
+
+hidden 语义改造新需求（2026-07-06）：
+
+用户反馈：
+- 当前机制下，AWTK 应用从 hidden 回到 visible 后会出现延迟和应用创建初期类似的白屏帧。
+- 希望改造 MC：当应用（AWTK 和 LVGL 都需要）设置为 hidden 时，应用仍保持刷新帧率并继续提交；MC 端实时接收/更新合成 buffer，只根据 hidden 标志决定不合成送显到 FB。
+
+只读确认的当前行为：
+- T507 AWTK mc EGL 后端 `deps_source/T507/awtk/awtk-linux-fb/awtk-port/egl_devices/mc/egl_devices.c` 在收到 hidden lifecycle 后设置 `g_hidden`。
+- 当前 `egl_devices_swap_buffers()` 在 `g_hidden && !g_pending_show` 时会 `nanosleep(200ms)` 后直接返回，不执行 `glFinish`、`mc_surface_commit_idx()`、buffer rotate。因此 hidden 时 AWTK 不再向 MC 提交新帧，且被限速到约 5Hz。
+- `input_thread_mc.c` 接收 `MC_EV_LIFECYCLE` 后调用 `lcd_linux_mc_set_hidden()`；普通 AWTK 业务层目前没有正式 pause/resume 回调。
+- compositor 的 `compose.c` 会跳过 `client_hidden` 或 `occluded` surface，不绘制到 FB。
+- 当前设计会导致 hidden surface 的最新画面不持续进入 MC 端 scanout 状态；恢复 visible 时需要等客户端下一次可提交帧，容易出现恢复延迟、旧帧或白屏。
+
+当前设计方向：
+- 客户端侧：AWTK 和 LVGL hidden 后仍按原刷新路径渲染并 commit，不在客户端因为 hidden 节流/停止提交。
+- MC 侧：hidden surface 的 commit 仍应推进 pending/scanout 和 buffer release 生命周期，保证最新 buffer 在 MC 内部实时更新；compose 送显时仍跳过 hidden surface。
+- visible 恢复时，MC 应能立即用最近一次已提交的 buffer 参与合成，避免依赖恢复后的首个客户端渲染周期。
+
+待确认：
+- 已确认：hidden 后要完全保持应用原刷新节奏，不做 hidden 专用降频。
+
+补充只读结论：
+- LVGL port `ports/lvgl/lv_port_mc.c` 本身在 flush 阶段仍会 `mc_surface_commit_idx()`，但示例应用 `examples/demo-fullscreen/main.c` 和 `examples/demo-popup/main.c` 在 hidden 时跳过动画 tick，并把循环 sleep 从 16ms 改为 200ms；这些也需要改为 hidden 后继续按原节奏运行。
+- compositor 的 `compose.c` 目前在 GPU 和 CPU compose 路径都会跳过 `client_hidden` / `occluded` surface，不绘制到 FB；但 scanout rotate 和 buffer release 挂在 compose 之后的统一收尾中。
+- 因此改造不能只删除客户端节流。还需要保证 hidden/occluded surface 的 commit 即使不绘制，也能推进 `cur_scanout` / `pending_idx` / buffer state，并释放上一帧 buffer，否则 AWTK/LVGL 继续按 60Hz 提交时会卡在 `mc_surface_wait_buf_free()`。
+
+本轮实现（2026-07-06 11:24 CST）：
+- 新增 `tools/check-hidden-keeps-client-commits.sh`，约束 AWTK hidden swap 不再 200ms 节流/跳过 commit，LVGL demos hidden 后不再 5Hz 降频，MC hidden commit 通过 latch helper 推进 buffer 生命周期，API/日志不再描述成客户端停止渲染。
+- AWTK mc EGL 后端 `deps_source/T507/awtk/awtk-linux-fb/awtk-port/egl_devices/mc/egl_devices.c` 删除 hidden fast-return；hidden 时仍执行 fence/glFinish、`mc_surface_commit_idx()` 和后续 `mc_surface_wait_buf_free()`。新增 `g_has_committed`：已有提交后 `lcd_linux_mc_show()` 立即 show，首帧未提交时仍延后到 swap 后 show，避免启动白屏。
+- AWTK 输入线程 `input_thread_mc.c` 的 lifecycle 日志改为 `HIDDEN (keep rendering)`，注释不再把 hidden 解释为 pause。
+- LVGL `examples/demo-fullscreen/main.c` 和 `examples/demo-popup/main.c` hidden 后继续 `tick_anim()`、`lv_timer_handler()` 和 16ms sleep；lifecycle 只记录 hidden 状态并支持 `MC_LIFECYCLE_HIDDEN_BY_USER`。
+- MC compositor 新增 `compositor/surface.c/.h::mc_surface_latch_pending()`，把 pending buffer 旋转到 `cur_scanout`、清 pending damage、释放 previous scanout buffer 并写 eventfd。CPU/GPU compose 收尾改为复用该 helper。
+- `compositor/transport.c::handle_commit()` 在 `client_hidden || occluded` 时立即 latch pending buffer 并 recompute lifecycle，不设置 `compose_needed`，因此 MC 内部持有最新帧但不触发 FB 合成。
+- `libmc/include/mc.h` 的 `mc_surface_hide()` 注释更新为：MC 不合成 hidden surface 到 FB、不分发输入；客户端仍可继续渲染和提交。
+
+本轮验证：
+- `bash -n tools/check-hidden-keeps-client-commits.sh`：通过。
+- `bash tools/check-hidden-keeps-client-commits.sh`：通过，输出 `hidden surfaces keep client commit cadence while MC skips FB composition`。
+- `git diff --check -- deps_source/T507/awtk/awtk-linux-fb/awtk-port/egl_devices/mc/egl_devices.c deps_source/T507/awtk/awtk-linux-fb/awtk-port/input_thread/input_thread_mc.c examples/demo-fullscreen/main.c examples/demo-popup/main.c compositor/surface.h compositor/surface.c compositor/compose.c compositor/transport.c libmc/include/mc.h tools/check-hidden-keeps-client-commits.sh`：通过。
+- `bash tools/check-mc-dispatch-buffer-free-owner.sh`：通过。
+- `bash tools/check-lvgl8-zero-copy-flush.sh`：通过。
+- `bash tools/check-hw-compose-trace.sh`：通过。
+- `bash tools/check-egl-cache-sync.sh`：通过。
+- `bash tools/check-egl-texture-fallback.sh`：通过。
+- `bash tools/check-build-lvgl-package.sh`：通过。
+- `bash tools/check-start-script-lvgl-fullscreen.sh`：通过。
+- `make clean && make`：通过。
+- `./build.sh T507`：通过，生成 `output/T507/staging/` 和 `output/T507/mc-T507-20260706-032457.tar.gz`。
+- `file output/T507/staging/bin/mc-compositor output/T507/staging/bin/awtk-demo output/T507/staging/bin/demo-fullscreen output/T507/staging/bin/demo-popup output/T507/staging/lib/libawtk.so`：均为 ARM aarch64 ELF。
+- `strings output/T507/staging/lib/libawtk.so | rg -n "HIDDEN \\(keep rendering\\)|HIDDEN \\(paused\\)"`：只看到 `HIDDEN (keep rendering)`。
+- `adb devices`：未发现在线设备，因此本轮未做板端部署/采样验证。
+
+板端恢复后的建议验证步骤：
+- 运行 `output/T507/staging/scripts/deploy.sh` 部署到 `/data/mc_stack`。
+- 启动 `/data/mc_stack/start.sh`。
+- 用 MC 日志采样 hidden 期间 AWTK/LVGL commit 间隔，应继续接近原 16-17ms 节奏；hidden surface 不应出现在 FB compose 绘制列表。
+- show 恢复时观察是否无初期白屏、旧帧或明显延迟。
+
+---
+
+历史上下文：
+
 日期：2026-07-03
 
 ---
