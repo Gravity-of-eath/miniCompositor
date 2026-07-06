@@ -1,0 +1,314 @@
+[4679.650][I] mc_alloc: /dev/g2d MEM_REQUEST unavailable: Cannot allocate memory (BSP needs reserved-memory area for g2d in dts)
+[4679.650][I] mc_alloc: ion ABI=OLD, heap_mask=0x1
+[4679.650][I] mc_alloc: using sunxi-ion (/dev/ion)
+[4679.651][I] listening on /tmp/mc.sock
+[4679.681][I] backend_egl: 1024x600 on Mali (renderer='Mali-G31')
+[4679.681][I] mc-compositor Phase 0: backend=egl 1024x600 stride=4096
+[4679.681][I] ial: abs range X=[0..1023] Y=[0..599]
+[4679.681][I] ial: opened /dev/input/event1
+[4679.681][I] build=Jul  3 2026 10:50:54, recompose-on-topology-change ENABLED
+[4680.660][I] new client fd=18 (slot 0)
+[4680.660][D] rx type=0x01 plen=41 serial=1 from fd=18
+[4680.661][I] client cid=1 'demo_animator' pid=17666 ver=1.0 caps=0x0
+[4680.661][D] rx type=0x02 plen=37 serial=2 from fd=18
+[4680.663][I] surface sid=1 cid=1 1024x600 stride=4096 role=1 n_buf=2 alloc=ion phys=0/2
+[4680.663][I] surface sid=1 flip_y=1 (GL FBO bottom-up source)
+[4680.663][I] lifecycle: sid=1 (init) -> VISIBLE
+[4681.004][D] rx type=0x10 plen=13 serial=3 from fd=18
+[4681.004][D] bus: cid=1 +sub 'app/focus' (n=1)
+[4681.004][I] bus: cid=1 subscribed to 'app/focus'
+[4681.022][D] rx type=0x04 plen=25 serial=4 from fd=18
+[4681.022][I] first commit sid=1 -> full re-sync
+[4681.022][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=1 rect=1024x600@0,0
+[4681.024][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=1341us
+[4681.024][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=1 rect=1024x600@0,0
+[4681.024][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=625us
+[4681.026][D] rx type=0x04 plen=25 serial=5 from fd=18
+[4681.026][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=1 rect=1024x600@0,0
+[4681.030][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=4038us
+[4681.042][D] rx type=0x04 plen=25 serial=6 from fd=18
+[4681.043][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=2 rect=1024x600@0,0
+[4681.047][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=4337us
+[4681.059][D] rx type=0x04 plen=25 serial=7 from fd=18
+[4681.060][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=2 rect=1024x600@0,0
+[4681.064][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=4548us
+[4681.075][D] rx type=0x04 plen=25 serial=8 from fd=18
+[4681.077][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=3 rect=1024x600@0,0
+[4681.082][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=4345us
+[4681.091][D] rx type=0x04 plen=25 serial=9 from fd=18
+[4681.094][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=3 rect=1024x600@0,0
+[4681.099][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=4562us
+[4681.107][D] rx type=0x04 plen=25 serial=10 from fd=18
+[4681.111][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=4 rect=1024x600@0,0
+[4681.116][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=4523us
+[4681.123][D] rx type=0x04 plen=25 serial=11 from fd=18
+[4681.128][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=4 rect=1024x600@0,0
+[4681.133][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=4541us
+[4681.139][D] rx type=0x04 plen=25 serial=12 from fd=18
+[4681.146][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=5 rect=1024x600@0,0
+[4681.150][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=4388us
+[4681.155][D] rx type=0x04 plen=25 serial=13 from fd=18
+[4681.162][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=5 rect=1024x600@0,0
+[4681.167][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=4590us
+[4681.171][D] rx type=0x04 plen=25 serial=14 from fd=18
+[4681.180][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=6 rect=1024x600@0,0
+[4681.184][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=4365us
+[4681.187][D] rx type=0x04 plen=25 serial=15 from fd=18
+[4681.197][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=6 rect=1024x600@0,0
+[4681.201][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=4446us
+[4681.205][D] rx type=0x04 plen=25 serial=16 from fd=18
+[4681.214][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=7 rect=1024x600@0,0
+[4681.218][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=4436us
+[4681.222][D] rx type=0x04 plen=25 serial=17 from fd=18
+[4681.231][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=7 rect=1024x600@0,0
+[4681.235][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=4362us
+[4681.239][D] rx type=0x04 plen=25 serial=18 from fd=18
+[4681.248][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=8 rect=1024x600@0,0
+[4681.252][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=4340us
+[4681.256][D] rx type=0x04 plen=25 serial=19 from fd=18
+[4681.265][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=8 rect=1024x600@0,0
+[4681.269][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=4529us
+[4681.273][D] rx type=0x04 plen=25 serial=20 from fd=18
+[4681.283][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=9 rect=1024x600@0,0
+[4681.286][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3828us
+[4681.290][D] rx type=0x04 plen=25 serial=21 from fd=18
+[4681.300][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=9 rect=1024x600@0,0
+[4681.304][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3593us
+[4681.307][D] rx type=0x04 plen=25 serial=22 from fd=18
+[4681.317][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=10 rect=1024x600@0,0
+[4681.320][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3151us
+[4681.324][D] rx type=0x04 plen=25 serial=23 from fd=18
+[4681.334][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=10 rect=1024x600@0,0
+[4681.338][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3500us
+[4681.341][D] rx type=0x04 plen=25 serial=24 from fd=18
+[4681.351][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=11 rect=1024x600@0,0
+[4681.355][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3382us
+[4681.358][D] rx type=0x04 plen=25 serial=25 from fd=18
+[4681.368][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=11 rect=1024x600@0,0
+[4681.372][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3532us
+[4681.375][D] rx type=0x04 plen=25 serial=26 from fd=18
+[4681.386][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=12 rect=1024x600@0,0
+[4681.389][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3277us
+[4681.392][D] rx type=0x04 plen=25 serial=27 from fd=18
+[4681.402][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=12 rect=1024x600@0,0
+[4681.406][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3567us
+[4681.409][D] rx type=0x04 plen=25 serial=28 from fd=18
+[4681.420][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=13 rect=1024x600@0,0
+[4681.423][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3371us
+[4681.426][D] rx type=0x04 plen=25 serial=29 from fd=18
+[4681.437][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=13 rect=1024x600@0,0
+[4681.440][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3527us
+[4681.443][D] rx type=0x04 plen=25 serial=30 from fd=18
+[4681.454][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=14 rect=1024x600@0,0
+[4681.457][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3434us
+[4681.461][D] rx type=0x04 plen=25 serial=31 from fd=18
+[4681.471][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=14 rect=1024x600@0,0
+[4681.474][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3333us
+[4681.478][D] rx type=0x04 plen=25 serial=32 from fd=18
+[4681.488][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=15 rect=1024x600@0,0
+[4681.491][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3335us
+[4681.495][D] rx type=0x04 plen=25 serial=33 from fd=18
+[4681.505][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=15 rect=1024x600@0,0
+[4681.508][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3465us
+[4681.512][D] rx type=0x04 plen=25 serial=34 from fd=18
+[4681.522][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=16 rect=1024x600@0,0
+[4681.525][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3429us
+[4681.529][D] rx type=0x04 plen=25 serial=35 from fd=18
+[4681.539][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=16 rect=1024x600@0,0
+[4681.542][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3476us
+[4681.546][D] rx type=0x04 plen=25 serial=36 from fd=18
+[4681.556][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=17 rect=1024x600@0,0
+[4681.559][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3417us
+[4681.563][D] rx type=0x04 plen=25 serial=37 from fd=18
+[4681.573][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=17 rect=1024x600@0,0
+[4681.577][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3488us
+[4681.580][D] rx type=0x04 plen=25 serial=38 from fd=18
+[4681.590][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=18 rect=1024x600@0,0
+[4681.594][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3365us
+[4681.597][D] rx type=0x04 plen=25 serial=39 from fd=18
+[4681.607][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=18 rect=1024x600@0,0
+[4681.611][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3452us
+[4681.614][D] rx type=0x04 plen=25 serial=40 from fd=18
+[4681.625][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=19 rect=1024x600@0,0
+[4681.628][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3186us
+[4681.631][D] rx type=0x04 plen=25 serial=41 from fd=18
+[4681.642][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=19 rect=1024x600@0,0
+[4681.645][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3306us
+[4681.648][D] rx type=0x04 plen=25 serial=42 from fd=18
+[4681.659][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=20 rect=1024x600@0,0
+[4681.662][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3468us
+[4681.665][D] rx type=0x04 plen=25 serial=43 from fd=18
+[4681.676][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=20 rect=1024x600@0,0
+[4681.679][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3399us
+[4681.682][D] rx type=0x04 plen=25 serial=44 from fd=18
+[4681.693][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=21 rect=1024x600@0,0
+[4681.696][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3449us
+[4681.700][D] rx type=0x04 plen=25 serial=45 from fd=18
+[4681.710][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=21 rect=1024x600@0,0
+[4681.713][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3392us
+[4681.717][D] rx type=0x04 plen=25 serial=46 from fd=18
+[4681.727][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=22 rect=1024x600@0,0
+[4681.730][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3473us
+[4681.734][D] rx type=0x04 plen=25 serial=47 from fd=18
+[4681.744][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=22 rect=1024x600@0,0
+[4681.747][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3552us
+[4681.751][D] rx type=0x04 plen=25 serial=48 from fd=18
+[4681.761][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=23 rect=1024x600@0,0
+[4681.764][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3449us
+[4681.768][D] rx type=0x04 plen=25 serial=49 from fd=18
+[4681.778][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=23 rect=1024x600@0,0
+[4681.781][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3441us
+[4681.785][D] rx type=0x04 plen=25 serial=50 from fd=18
+[4681.795][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=24 rect=1024x600@0,0
+[4681.798][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3444us
+[4681.802][D] rx type=0x04 plen=25 serial=51 from fd=18
+[4681.812][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=24 rect=1024x600@0,0
+[4681.815][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3304us
+[4681.819][D] rx type=0x04 plen=25 serial=52 from fd=18
+[4681.829][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=25 rect=1024x600@0,0
+[4681.833][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3375us
+[4681.836][D] rx type=0x04 plen=25 serial=53 from fd=18
+[4681.846][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=25 rect=1024x600@0,0
+[4681.850][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3469us
+[4681.853][D] rx type=0x04 plen=25 serial=54 from fd=18
+[4681.863][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=26 rect=1024x600@0,0
+[4681.867][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3402us
+[4681.870][D] rx type=0x04 plen=25 serial=55 from fd=18
+[4681.881][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=26 rect=1024x600@0,0
+[4681.884][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3353us
+[4681.887][D] rx type=0x04 plen=25 serial=56 from fd=18
+[4681.897][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=27 rect=1024x600@0,0
+[4681.901][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3446us
+[4681.904][D] rx type=0x04 plen=25 serial=57 from fd=18
+[4681.915][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=27 rect=1024x600@0,0
+[4681.918][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3400us
+[4681.921][D] rx type=0x04 plen=25 serial=58 from fd=18
+[4681.932][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=28 rect=1024x600@0,0
+[4681.935][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3360us
+[4681.939][D] rx type=0x04 plen=25 serial=59 from fd=18
+[4681.949][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=28 rect=1024x600@0,0
+[4681.952][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3148us
+[4681.956][D] rx type=0x04 plen=25 serial=60 from fd=18
+[4681.966][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=29 rect=1024x600@0,0
+[4681.969][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3411us
+[4681.973][D] rx type=0x04 plen=25 serial=61 from fd=18
+[4681.983][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=29 rect=1024x600@0,0
+[4681.986][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3385us
+[4681.990][D] rx type=0x04 plen=25 serial=62 from fd=18
+[4682.000][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=30 rect=1024x600@0,0
+[4682.003][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3480us
+[4682.007][D] rx type=0x04 plen=25 serial=63 from fd=18
+[4682.017][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=30 rect=1024x600@0,0
+[4682.020][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3332us
+[4682.024][D] rx type=0x04 plen=25 serial=64 from fd=18
+[4682.034][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=31 rect=1024x600@0,0
+[4682.037][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3389us
+[4682.041][D] rx type=0x04 plen=25 serial=65 from fd=18
+[4682.051][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=31 rect=1024x600@0,0
+[4682.054][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3196us
+[4682.058][D] rx type=0x04 plen=25 serial=66 from fd=18
+[4682.068][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=32 rect=1024x600@0,0
+[4682.072][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3318us
+[4682.075][D] rx type=0x04 plen=25 serial=67 from fd=18
+[4682.085][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=32 rect=1024x600@0,0
+[4682.089][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3344us
+[4682.092][D] rx type=0x04 plen=25 serial=68 from fd=18
+[4682.102][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=33 rect=1024x600@0,0
+[4682.106][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3405us
+[4682.109][D] rx type=0x04 plen=25 serial=69 from fd=18
+[4682.120][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=33 rect=1024x600@0,0
+[4682.123][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3292us
+[4682.126][D] rx type=0x04 plen=25 serial=70 from fd=18
+[4682.136][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=34 rect=1024x600@0,0
+[4682.140][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3463us
+[4682.143][D] rx type=0x04 plen=25 serial=71 from fd=18
+[4682.154][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=34 rect=1024x600@0,0
+[4682.157][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3466us
+[4682.160][D] rx type=0x04 plen=25 serial=72 from fd=18
+[4682.171][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=35 rect=1024x600@0,0
+[4682.174][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3376us
+[4682.177][D] rx type=0x04 plen=25 serial=73 from fd=18
+[4682.188][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=35 rect=1024x600@0,0
+[4682.191][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3372us
+[4682.194][D] rx type=0x04 plen=25 serial=74 from fd=18
+[4682.205][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=36 rect=1024x600@0,0
+[4682.208][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3472us
+[4682.212][D] rx type=0x04 plen=25 serial=75 from fd=18
+[4682.222][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=36 rect=1024x600@0,0
+[4682.225][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3253us
+[4682.229][D] rx type=0x04 plen=25 serial=76 from fd=18
+[4682.239][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=37 rect=1024x600@0,0
+[4682.242][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3352us
+[4682.246][D] rx type=0x04 plen=25 serial=77 from fd=18
+[4682.256][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=37 rect=1024x600@0,0
+[4682.259][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3305us
+[4682.263][D] rx type=0x04 plen=25 serial=78 from fd=18
+[4682.273][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=38 rect=1024x600@0,0
+[4682.276][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3446us
+[4682.280][D] rx type=0x04 plen=25 serial=79 from fd=18
+[4682.290][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=38 rect=1024x600@0,0
+[4682.293][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3356us
+[4682.297][D] rx type=0x04 plen=25 serial=80 from fd=18
+[4682.307][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=39 rect=1024x600@0,0
+[4682.310][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3462us
+[4682.314][D] rx type=0x04 plen=25 serial=81 from fd=18
+[4682.324][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=39 rect=1024x600@0,0
+[4682.328][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3384us
+[4682.331][D] rx type=0x04 plen=25 serial=82 from fd=18
+[4682.341][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=40 rect=1024x600@0,0
+[4682.345][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3358us
+[4682.348][D] rx type=0x04 plen=25 serial=83 from fd=18
+[4682.358][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=40 rect=1024x600@0,0
+[4682.362][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3424us
+[4682.365][D] rx type=0x04 plen=25 serial=84 from fd=18
+[4682.375][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=41 rect=1024x600@0,0
+[4682.379][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3465us
+[4682.382][D] rx type=0x04 plen=25 serial=85 from fd=18
+[4682.393][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=41 rect=1024x600@0,0
+[4682.396][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3427us
+[4682.399][D] rx type=0x04 plen=25 serial=86 from fd=18
+[4682.410][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=42 rect=1024x600@0,0
+[4682.413][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3438us
+[4682.416][D] rx type=0x04 plen=25 serial=87 from fd=18
+[4682.427][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=42 rect=1024x600@0,0
+[4682.430][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3407us
+[4682.433][D] rx type=0x04 plen=25 serial=88 from fd=18
+[4682.444][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=43 rect=1024x600@0,0
+[4682.447][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3498us
+[4682.451][D] rx type=0x04 plen=25 serial=89 from fd=18
+[4682.461][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=43 rect=1024x600@0,0
+[4682.464][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3393us
+[4682.468][D] rx type=0x04 plen=25 serial=90 from fd=18
+[4682.478][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=44 rect=1024x600@0,0
+[4682.481][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3389us
+[4682.485][D] rx type=0x04 plen=25 serial=91 from fd=18
+[4682.495][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=44 rect=1024x600@0,0
+[4682.498][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3343us
+[4682.502][D] rx type=0x04 plen=25 serial=92 from fd=18
+[4682.512][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=45 rect=1024x600@0,0
+[4682.515][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3246us
+[4682.519][D] rx type=0x04 plen=25 serial=93 from fd=18
+[4682.529][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=45 rect=1024x600@0,0
+[4682.532][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3304us
+[4682.536][D] rx type=0x04 plen=25 serial=94 from fd=18
+[4682.546][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=46 rect=1024x600@0,0
+[4682.550][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3345us
+[4682.553][D] rx type=0x04 plen=25 serial=95 from fd=18
+[4682.563][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=46 rect=1024x600@0,0
+[4682.567][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=3395us
+[4682.571][D] rx type=0x04 plen=25 serial=96 from fd=18
+[4682.581][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=47 rect=1024x600@0,0
+[4682.584][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=2831us
+[4682.587][D] rx type=0x04 plen=25 serial=97 from fd=18
+[4682.598][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=47 rect=1024x600@0,0
+[4682.601][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=2502us
+[4682.605][D] rx type=0x04 plen=25 serial=98 from fd=18
+[4682.616][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=48 rect=1024x600@0,0
+[4682.618][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=2048us
+[4682.621][D] rx type=0x04 plen=25 serial=99 from fd=18
+[4682.634][D] compose(hw): draw sid=1 role=1 z=10 idx=1 gen=48 rect=1024x600@0,0
+[4682.635][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=1388us
+[4682.639][D] rx type=0x04 plen=25 serial=100 from fd=18
+[4682.651][D] compose(hw): draw sid=1 role=1 z=10 idx=0 gen=49 rect=1024x600@0,0
+[4682.652][I] compose(hw): n_vis=1 drawn=1 painted=614400px took=1226us
+[4682.657][D] rx type=0x04 plen=25 serial=101 from fd=18

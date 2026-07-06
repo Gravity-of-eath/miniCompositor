@@ -1,0 +1,22 @@
+try /data/mc_stack
+try set app_root:/data/mc_stack/res
+app_root=/data/mc_stack/res
+devices_load : path = file:///data/mc_stack/config/devices.json
+conf_doc_destroy:468 condition(doc != NULL) failed!
+devices_load:47 condition(conf != NULL) failed!
+Devices load fail! Used default.
+devices[0]: path = /dev/fb0, type = fb
+devices[1]: path = /dev/dri/card0, type = drm
+devices[2]: path = /dev/input/event0, type = ts
+devices[3]: path = /dev/input/event1, type = input
+devices[4]: path = /dev/input/event2, type = mouse
+[mc-egl] mc surface 1024x600 stride=4096 n_buf=2
+[mc-egl] GL_RENDERER='Mali-G31'
+[mc-egl] EGL_KHR_fence_sync = yes (pipelined)
+nanovg_plus init 
+input_thread_mc: subscribed to 'app/focus' as 'demo_animator'
+input_thread_mc: lifecycle state=1 VISIBLE (resumed)
+Build at: Jul  3 2026 10:53:05
+try font load default_en_US
+try font load default_en
+load asset default

@@ -1,0 +1,4 @@
+31117 root     sh -c cd /data/mc_stack; MC_COMPOSE_TRACE=1 /data/mc_stack/bin/mc-compositor -v --backend egl --socket /tmp/mc.sock --input /dev/input/event1
+31120 root     /data/mc_stack/bin/mc-compositor -v --backend egl --socket /tmp/mc.sock --input /dev/input/event1
+31187 root     sh -c cd /data/mc_stack; LD_LIBRARY_PATH=/data/mc_stack/lib:/usr/lib MC_SOCKET=/tmp/mc.sock MC_APP_NAME=demo_animator MC_ROLE=fullscreen /data/mc_stack/bin/demo_animator
+31189 root     /data/mc_stack/bin/demo_animator

@@ -1,0 +1,36 @@
+lv_port_mc_init begin surf=0x2a670000 w=1024 h=600
+lv_port_mc_init buffers ok buf0=0x7fa830e000 buf1=0x7fa80b6000 stride=4096
+lv_port_mc_init done disp=0x45c720
+flush last idx=0 area=0,0,1023,599 dmg_n=1 ret=0 hidden=0 first_px=000000ff
+flush last idx=1 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=0 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=1 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=0 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=1 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=0 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=1 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=0 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=1 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=0 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=1 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=0 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=1 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=0 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=1 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=0 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=1 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=0 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=1 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=0 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=1 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=0 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=1 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=0 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=1 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=0 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=1 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=0 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=1 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=0 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+flush last idx=1 area=0,0,1023,599 dmg_n=1 ret=0 hidden=1 first_px=000000ff
+lv_port_mc_hide ret=0 hidden=1
