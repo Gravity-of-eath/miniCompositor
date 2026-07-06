@@ -56,6 +56,19 @@ hidden 语义改造新需求（2026-07-06）：
 - `strings output/T507/staging/lib/libawtk.so | rg -n "HIDDEN \\(keep rendering\\)|HIDDEN \\(paused\\)"`：只看到 `HIDDEN (keep rendering)`。
 - `adb devices`：未发现在线设备，因此本轮未做板端部署/采样验证。
 
+分批提交记录（2026-07-06）：
+- `034eeaf Keep hidden surfaces rendering`：提交 hidden 语义改造，AWTK/LVGL hidden 继续按原刷新节奏提交，MC hidden commit latch 最新 buffer 但不合成送显。
+- `3cb597d Port T507 LVGL stack to LVGL8`：提交 LVGL8 迁移、LVGL9 删除、LVGL8 配置/静态库/源码、demo/port/build 脚本和相关计划检查。
+- `06c3e49 Improve EGL compositor stability`：提交 EGL dma-buf cache sync、EGLImage 失败后的 CPU texture fallback、硬件合成 trace、LVGL8 文档说明和对应检查脚本。
+- `b4426d7 Add field debugging artifacts`：提交现场调试日志、截图和终端输出等证据产物。
+- 提交前重新执行：
+  - `bash tools/check-egl-cache-sync.sh`：通过。
+  - `bash tools/check-egl-texture-fallback.sh`：通过。
+  - `bash tools/check-hw-compose-trace.sh`：通过。
+  - `git diff --check -- README.md docs/DESIGN.md docs/PORTING.md compositor/backend_egl.c compositor/compose.c compositor/surface.c compositor/surface.h tools/check-egl-cache-sync.sh tools/check-egl-texture-fallback.sh tools/check-hw-compose-trace.sh`：通过。
+  - `make clean && make`：通过。
+- 调试产物批次执行 `git diff --cached --check` 时，仅原始日志/终端抓取内容出现 trailing whitespace / EOF 空行；为保留原始现场证据未改写该批文件，并按原样提交。
+
 板端恢复后的建议验证步骤：
 - 运行 `output/T507/staging/scripts/deploy.sh` 部署到 `/data/mc_stack`。
 - 启动 `/data/mc_stack/start.sh`。
@@ -142,6 +155,47 @@ AWTK/MC 周期性卡顿新问题（2026-07-03）：
 - AWTK/MC 周期性卡顿的软件根因已修复并有本地回归 + 板端长采样证据。
 - 未自动提交代码。
 - 建议用户现场再观察当前 `/data/mc_stack` 包里的 AWTK demo；阶段性提交范围建议包含 `libmc/src/surface.c`、`tools/check-mc-dispatch-buffer-free-owner.sh`、`.history/task.list`、`.history/context`。
+
+---
+
+AWTK/MC 卡顿继续调查（2026-07-03，用户新反馈）：
+
+用户反馈：刚刚使用 `demo_animator` 验证不卡了，但现在运行 `awtk-demo` 发现还是有卡顿。
+
+当前判断：
+- 上一轮 `demo_animator` 长采样只证明动画 demo 的 MC 提交/合成路径不再出现原先 1 秒级 buffer-free eventfd 空洞。
+- `awtk-demo` 仍卡顿说明还存在另一条只在完整 AWTK demo 中触发的阻塞路径，可能位于应用事件循环、资源/图片/字体加载、控件动画、输入线程、GPU/FBO 绘制、buffer 等待或 compositor 合成边界。
+- 后续必须基于 `awtk-demo` 自身取证，不能直接沿用 `demo_animator` 的不卡结论。
+
+下一步：
+- 只读对比 `demo_animator` 与 `awtk-demo` 的代码/启动脚本/打包路径。
+- 查找现有日志和 trace 开关，优先收集 `awtk-demo` 的 commit 间隔、compose 间隔、`mc_surface_wait_buf_free()` 等待耗时和应用主循环长帧证据。
+- 若需要改代码，先新增最小回归检查或可重复采样脚本，再做单点修复。
+
+最新定位（2026-07-03，awtk-demo 未重新编译/未重新部署）：
+- 用户判断 `awtk-demo` 可能没有重新编译。设备核对后确认运行包/路径不一致：
+  - 本地当前 `output/T507/staging/bin/awtk-demo` md5 为 `74dc22af334c5293e745e6cab95327cb`。
+  - 设备旧 `/data/mc-T507/bin/awtk-demo` 原 md5 为 `1522e5c83284398769249ad84f21acae`，是 2026-07-02 旧文件。
+  - 设备 `/data/mc_stack/bin/awtk-demo` 原 md5 也不是当前本地产物。
+- 已执行 `output/T507/staging/scripts/deploy.sh`，完整重新部署当前 staging 到 `/data/mc_stack`。
+- 已额外同步当前 `awtk-demo`、`libawtk.so`、`mc-compositor`、`start.sh`、`stop.sh` 到 `/data/mc-T507`。
+- 校验通过：
+  - `/data/mc_stack/bin/awtk-demo` 与本地 md5 一致：`74dc22af334c5293e745e6cab95327cb`。
+  - `/data/mc_stack/lib/libawtk.so` 与本地 md5 一致：`5ec414a754ff4fdd97b996af46cd429d`。
+  - `/data/mc_stack/bin/mc-compositor` 与本地 md5 一致：`f12757d31bf0387628910205fa376b58`。
+  - `/data/mc-T507/bin/awtk-demo`、`/data/mc-T507/lib/libawtk.so`、`/data/mc-T507/bin/mc-compositor` 也已与本地 md5 一致。
+- 进一步发现现场仍有旧进程在跑：
+  - `awtk-demo` 的 cwd/exe 是 `/data/staging/bin/awtk-demo`，不是 `/data/mc_stack` 或 `/data/mc-T507`。
+  - `mc-compositor` 的 exe/cwd 显示 `/data/mc_stack/... (deleted)`，说明它是在覆盖部署前启动的旧进程。
+- 尝试同步 `/data/staging/bin/awtk-demo` 时失败：`adb: error: failed to copy ... couldn't read from device`，原因很可能是旧 `awtk-demo` 仍在运行并占用该路径。
+- 随后尝试杀旧进程时 ADB 返回 `device offline`，命令未能执行。恢复后下一步应先确认 `adb devices`，再杀旧进程、同步 `/data/staging` 或直接从 `/data/mc_stack/start.sh` 启动新包。
+- 已尝试恢复 ADB：
+  - `adb reconnect && adb devices` 后设备短暂消失，随后仍为 `0402101560 offline`。
+  - `adb kill-server; adb start-server; adb devices` 后仍为 `0402101560 offline`。
+- 当前不能继续设备侧操作。设备 ADB 恢复后，优先执行：
+  1. 杀掉旧 `mc-compositor` / `awtk-demo` 进程。
+  2. 同步 `/data/staging` 或改从 `/data/mc_stack` 启动。
+  3. 校验正在运行进程的 `/proc/<pid>/exe` 和 `/proc/<pid>/cwd`，确认不是旧路径或 deleted inode。
 
 ---
 
@@ -834,3 +888,24 @@ AWTK demo 能显示的解释（2026-07-02）：
 # 下一步建议
 
 建议提交范围：LVGL8 源码新增、LVGL9 源码/库删除、`liblvgl8.a` 新增、Makefile/config/port/demo/docs 更新、`.history` 和计划文档。
+
+---
+
+LVGL8 文件系统 `S:` 注册调查（2026-07-03）：
+
+用户指出：适配 LVGL8 时没有适配文件系统注册（`S://`），并询问是否参考了 `T507-lvgl/T507/lvgl`。
+
+调查结果：
+- 当前 `deps_libs/T507/lvgl/lv_conf.h` 中：
+  - `LV_USE_FS_STDIO` 仍为 `'\0'`。
+  - `LV_USE_FS_POSIX` 仍为 `'\0'`。
+  - 因此 `lv_extra_init()` 不会调用 `lv_fs_stdio_init()` 或 `lv_fs_posix_init()`，不会注册 `S` 盘符。
+- `deps_source/T507/lvgl-release-v8.1.0/src/core/lv_obj.c::lv_init()` 会调用 `_lv_fs_init()` 和 `lv_extra_init()`；所以只要 `LV_USE_FS_STDIO` 或 `LV_USE_FS_POSIX` 设置成 `'S'`，并重新编译 LVGL8，初始化时会自动注册。
+- `T507-lvgl/T507/lvgl/lv_conf.h` 同样把 `LV_USE_FS_STDIO/POSIX` 设为 `'\0'`；`T507-lvgl/T507/porting.c` 也只初始化了 sunxifb/evdev，没有注册 `S` 文件系统。
+- 所以此前参考 `T507-lvgl/T507/lvgl` 时主要参考了 LVGL8 源码/配置、显示和输入移植路径，没有覆盖文件系统注册；这是迁移遗漏。
+- `LVGL8` 路径解析会去掉盘符和可选冒号：`S:/res/a.bin` 传到底层为 `/res/a.bin`，`S://res/a.bin` 会传为 `//res/a.bin`。建议标准化使用 `S:/...`，并配置 `LV_FS_STDIO_PATH` 或 `LV_FS_POSIX_PATH` 指向部署根目录，避免依赖启动工作目录。
+
+建议修复：
+- 在 `deps_libs/T507/lvgl/lv_conf.h` 打开 `#define LV_USE_FS_STDIO 'S'`（或 POSIX），并设置部署根路径，例如 `#define LV_FS_STDIO_PATH "/data/mc_stack"`。
+- 重新构建 `liblvgl8.a` 和 demos。
+- 增加回归脚本检查 `LV_USE_FS_STDIO/POSIX` 不能保持 `'\0'`，并检查 LVGL demo 启动脚本不依赖随机 cwd。

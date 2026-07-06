@@ -11,18 +11,19 @@
 - [x] 最小改造 AWTK 与 LVGL 客户端 hidden 行为，使其继续渲染/提交。
 - [x] 最小改造 MC compositor hidden commit 处理，使 hidden surface 可更新 scanout/buffer 状态但不参与 FB compose。
 - [x] 执行本地回归、主机构建和 T507 目标构建。
+- [x] 按用户要求将当前有效改动分批提交到 Git。
 - [ ] 执行板端验证：部署新包后采样 hidden 期间 commit 间隔，并观察 show 后是否无白屏/旧帧/明显延迟。
 
 # 当前正在执行
 
-本地实现和构建验证已完成；当前等待 T507 板端验证。当前 `adb devices` 未发现在线设备。
+本地实现、构建验证和分批 Git 提交已完成；当前等待 T507 板端验证。当前 `adb devices` 未发现在线设备。
 
 # 剩余待办
 
 - 板端可用后部署 `output/T507/staging/` 或 `output/T507/mc-T507-20260706-032457.tar.gz`。
 - 启动 `/data/mc_stack/start.sh`，重点验证 AWTK/LVGL hidden 期间仍按原刷新节奏 commit，MC 不合成 hidden surface 到 FB。
 - 观察 visible 恢复是否不再出现初期白屏、旧帧或明显延迟。
-- 阶段完成后提醒用户提交，建议范围仅包含 hidden 刷新语义相关代码、回归脚本和 `.history` 更新。
+- 若板端验证通过，按需再提交验证记录或补充问题修复。
 
 # 阻塞项
 
