@@ -40,6 +40,7 @@ struct mc_buf {
     uint32_t mmap_offset;   /* offset client must pass to mmap() to reach
                              * this buffer through the SCM_RIGHTS-passed
                              * fd. memfd ⇒ 0; g2d-mem ⇒ phys. */
+    uint32_t content_gen;   /* increments whenever this buffer is committed */
     int      state;
     /* book-keeping for the allocator's free path (e.g. g2d slot index) */
     int      alloc_handle;

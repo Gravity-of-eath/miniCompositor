@@ -54,7 +54,7 @@ See `docs/DESIGN.md` for the architecture in detail and
 | REQUEST_FOCUS + focus_stamp      | done           |
 | CPU compositor (`--backend fb`)  | done           |
 | **GPU compositor (`--backend egl`, Mali)** | **done** |
-| LVGL 9.0 port (`ports/lvgl/`)    | done           |
+| LVGL 8.1 port (`ports/lvgl/`)    | done           |
 | AWTK port (`deps_source/T507/awtk/awtk-linux-fb/awtk-port/egl_devices/mc/`) | done |
 | `demo-fullscreen` + `demo-popup` | done           |
 | AWTK `demo1` running on mc       | done           |
@@ -224,7 +224,7 @@ docs/                   architecture, Allwinner G2D reference, screenshots
 
 deps_source/            third-party source trees (per platform)
   T507/
-    lvgl-release-v9.0/  LVGL 9.0 source distribution (headers used by clients)
+    lvgl-release-v8.1.0/  LVGL 8.1 source distribution (headers used by clients)
     awtk/               AWTK source + its awtk-linux-fb port
       awtk-linux-fb/
         awtk-port/
@@ -234,7 +234,7 @@ deps_source/            third-party source trees (per platform)
 
 deps_libs/              prebuilt third-party libraries (per platform)
   T507/
-    lvgl/               liblvgl9.a + lv_conf.h + Makefile (rebuilds from deps_source)
+    lvgl/               liblvgl8.a + lv_conf.h + Makefile (rebuilds from deps_source)
     mali/               Mali userspace blobs (libEGL, libGLESv2, libmali, ...)
     tslib/              tslib runtime + plugins for T507 (lib/, include/)
 ```

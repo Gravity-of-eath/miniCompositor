@@ -8,8 +8,9 @@
 #include "log.h"
 
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
+#include <time.h>
 
 /* ---- rect helpers ---- */
 
@@ -151,15 +152,37 @@ void mc_compose_frame(struct mc_server *s, struct mc_backend *be)
             }
             vis[j] = cur;
         }
+        struct timespec compose_t0, compose_t1;
+        int trace_compose = getenv("MC_COMPOSE_TRACE") != NULL;
+        if (trace_compose) clock_gettime(CLOCK_MONOTONIC, &compose_t0);
+
         ops->begin_frame(be);
+        int drawn = 0;
+        long painted_px = 0;
         for (int i = 0; i < nv; i++) {
             int idx = vis[i]->pending_idx >= 0
                     ? vis[i]->pending_idx : vis[i]->cur_scanout;
             if (idx < 0) continue;
+            if (trace_compose) {
+                LOG_D("compose(hw): draw sid=%u role=%u z=%d idx=%d gen=%u "
+                      "rect=%dx%d@%d,%d",
+                      vis[i]->sid, vis[i]->role, vis[i]->z_order,
+                      idx, vis[i]->bufs[idx].content_gen,
+                      vis[i]->w, vis[i]->h, vis[i]->x, vis[i]->y);
+            }
             ops->draw_surface(be, vis[i]);
+            drawn++;
+            painted_px += (long)vis[i]->w * vis[i]->h;
         }
         ops->end_frame(be);
         be->present(be);
+        if (trace_compose) {
+            clock_gettime(CLOCK_MONOTONIC, &compose_t1);
+            long us = (long)((compose_t1.tv_sec - compose_t0.tv_sec) * 1000000
+                           + (compose_t1.tv_nsec - compose_t0.tv_nsec) / 1000);
+            LOG_I("compose(hw): n_vis=%d drawn=%d painted=%ldpx took=%ldus",
+                  nv, drawn, painted_px, us);
+        }
         for (int i = 0; i < MC_MAX_SURFACES; i++) {
             struct mc_surface *sf = &s->surfaces[i];
             if (sf->sid == 0) continue;

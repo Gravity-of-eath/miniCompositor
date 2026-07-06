@@ -47,12 +47,12 @@ not a new `#ifdef`.
 
 ```
 deps_source/<P>/                          # third-party sources
-  lvgl-release-v9.0/                      # LVGL src (currently same across platforms)
+  lvgl-release-v8.1.0/                    # LVGL src (currently same across platforms)
   awtk/                                   # AWTK + awtk-linux-fb (+ mc integration)
 
 deps_libs/<P>/                            # prebuilt third-party libs
   lvgl/
-    liblvgl9.a + lv_conf.h + Makefile     # rebuilt from deps_source/<P>/lvgl-release-v9.0
+    liblvgl8.a + lv_conf.h + Makefile     # rebuilt from deps_source/<P>/lvgl-release-v8.1.0
     build/                                # intermediate (gitignored)
   <gpu>/                                  # e.g. mali/  (T507 only — T113 has none)
   <accel>/                                # e.g. g2d-headers/ if vendor split
@@ -148,10 +148,10 @@ T113 has no Mali GPU but does have a 2D engine (G2D). The plan:
 1. **Stage deps.**
    ```
    deps_source/T113/
-     lvgl-release-v9.0/    # copy from T507 if no changes, or pin a tag
+     lvgl-release-v8.1.0/  # copy from T507 if no changes, or pin a tag
      awtk/                 # copy of awtk-linux-fb + a new mc_fb lcd backend
    deps_libs/T113/
-     lvgl/                 # Makefile pointing at deps_source/T113/lvgl-release-v9.0
+     lvgl/                 # Makefile pointing at deps_source/T113/lvgl-release-v8.1.0
                            # + a T113-specific lv_conf.h
      tslib/                # armv7 tslib runtime + plugins
    ```
@@ -195,8 +195,8 @@ T113 has no Mali GPU but does have a 2D engine (G2D). The plan:
 
 - [ ] `deps_source/<P>/` populated (LVGL src, AWTK src + awtk-linux-fb)
 - [ ] `deps_libs/<P>/` populated (lvgl prebuilt, GPU blobs if any, tslib)
-- [ ] `deps_libs/<P>/lvgl/Makefile` builds `liblvgl9.a` from
-      `deps_source/<P>/lvgl-release-v9.0/`
+- [ ] `deps_libs/<P>/lvgl/Makefile` builds `liblvgl8.a` from
+      `deps_source/<P>/lvgl-release-v8.1.0/`
 - [ ] `lv_conf.h` reviewed for screen size / cache / feature flags
 - [ ] `Makefile` auto-detect blocks updated (`MC_ENABLE_G2D`, `_RGA`,
       `_EGL`) — add sysroot markers, never hard-code `1`

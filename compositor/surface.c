@@ -194,6 +194,8 @@ int mc_surface_commit(struct mc_surface *sf, int buf_idx,
                       const struct mc_rect_i *dmg, int n_dmg)
 {
     if (buf_idx < 0 || buf_idx >= sf->n_buf) return MC_E_INVAL;
+    sf->bufs[buf_idx].content_gen++;
+    if (sf->bufs[buf_idx].content_gen == 0) sf->bufs[buf_idx].content_gen = 1;
     sf->bufs[buf_idx].state = MC_BUF_READY;
     sf->pending_idx = buf_idx;
 

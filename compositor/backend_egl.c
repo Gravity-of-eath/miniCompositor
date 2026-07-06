@@ -2,8 +2,8 @@
  * GPU compositor backend.
  *
  * Mali-G31 / EGL window surface on /dev/fb0. Each visible client surface
- * becomes a GL texture (imported from its mc dma-buf via EGLImage if
- * possible, falling back to glTexSubImage2D for non-dma-buf surfaces).
+ * becomes a GL texture (imported from its mc dma-buf via EGLImage when
+ * possible, falling back to glTexSubImage2D when the driver refuses import).
  * Per frame: clear, draw one textured quad per surface in z-order,
  * eglSwapBuffers replaces FBIOPAN_DISPLAY.
  *
@@ -26,10 +26,35 @@
 #include <drm/drm_fourcc.h>
 
 #include <errno.h>
+#include <fcntl.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/ioctl.h>
+#include <unistd.h>
+
+/* dma-buf CPU-access sync (cache maintenance). Define locally so we don't
+ * depend on <linux/dma-buf.h> being available in the T507 sysroot. */
+#ifndef DMA_BUF_IOCTL_SYNC
+struct dma_buf_sync { uint64_t flags; };
+#define DMA_BUF_SYNC_READ  (1 << 0)
+#define DMA_BUF_SYNC_WRITE (2 << 0)
+#define DMA_BUF_SYNC_START (0 << 2)
+#define DMA_BUF_SYNC_END   (1 << 2)
+#define DMA_BUF_IOCTL_SYNC _IOW('b', 0, struct dma_buf_sync)
+#endif
+#ifndef DMA_BUF_SYNC_RW
+#define DMA_BUF_SYNC_RW (DMA_BUF_SYNC_READ | DMA_BUF_SYNC_WRITE)
+#endif
+
+/* Allwinner BSP cache maintenance. LVGL writes client buffers through a CPU
+ * mmap while the T507 EGL backend samples those dma-bufs from Mali. Without a
+ * clean/invalidate step, the GPU can import valid buffers but read stale zeroed
+ * cache lines, which shows up as a black fullscreen LVGL layer. */
+#define CEDAR_DEV_PATH           "/dev/cedar_dev"
+#define AW_MEM_FLUSH_CACHE_RANGE 0x506
+struct sunxi_cache_range { long long start; long long end; };
 
 /* Per-buffer GL texture cache attached to each surface. We can't put it
  * on struct mc_surface (that's in surface.h and shouldn't pull in GL
@@ -39,14 +64,16 @@
  * + glEGLImageTargetTexture2DOES. No per-frame upload -- the GPU reads
  * the client's dma-buf directly.
  *
- * For memfd / phys-only surfaces (none in our current setup): would
- * need glTexSubImage2D per commit. Not implemented yet; LOG_W and skip. */
+ * If dma-buf import fails for a buffer, cache a normal GL texture and upload
+ * from the compositor's mmap of that buffer before each draw. */
 #define EGL_TEX_CACHE_MAX 32
 struct egl_tex_entry {
     uint32_t      sid;
     int           buf_idx;
     int           fd;            /* dma-buf fd we imported */
     int           w, h, stride;
+    int           cpu_upload;    /* 1: ordinary texture refreshed from mmap */
+    uint32_t      uploaded_gen;  /* last committed buffer generation prepared */
     EGLImageKHR   image;
     GLuint        tex;
 };
@@ -69,6 +96,9 @@ struct egl_priv {
     GLint        u_tex;
 
     GLuint       quad_vbo;
+    int          cedar_fd;       /* /dev/cedar_dev for cache flush, -1 if none */
+    uint8_t     *upload_rgba;    /* scratch buffer for BGRA8888 -> RGBA */
+    size_t       upload_rgba_size;
 
     struct egl_tex_entry cache[EGL_TEX_CACHE_MAX];
     int                  cache_n;
@@ -77,6 +107,27 @@ struct egl_priv {
     PFNEGLDESTROYIMAGEKHRPROC           fpDestroyImage;
     PFNGLEGLIMAGETARGETTEXTURE2DOESPROC fpImg2Tex;
 };
+
+static void dmabuf_sync(int fd, uint64_t flags)
+{
+    struct dma_buf_sync s = { .flags = flags };
+    (void)ioctl(fd, DMA_BUF_IOCTL_SYNC, &s);   /* best effort */
+}
+
+static void egl_cache_flush(struct egl_priv *p, void *vaddr, size_t size, int fd)
+{
+    if (p && p->cedar_fd >= 0 && vaddr && size > 0) {
+        struct sunxi_cache_range r;
+        r.start = (long long)(uintptr_t)vaddr;
+        r.end   = r.start + (long long)size;
+        if (ioctl(p->cedar_fd, AW_MEM_FLUSH_CACHE_RANGE, &r) == 0)
+            return;
+    }
+    if (fd >= 0) {
+        dmabuf_sync(fd, DMA_BUF_SYNC_START | DMA_BUF_SYNC_RW);
+        dmabuf_sync(fd, DMA_BUF_SYNC_END   | DMA_BUF_SYNC_RW);
+    }
+}
 
 /* ------------------------------------------------------------------ */
 /* Shader                                                             */
@@ -150,6 +201,95 @@ static GLuint link_program(GLuint vs, GLuint fs)
 /* Texture cache                                                      */
 /* ------------------------------------------------------------------ */
 
+static void egl_set_texture_params(void)
+{
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+}
+
+static GLuint egl_create_cpu_upload_tex(struct egl_priv *p,
+                                        const struct mc_surface *sf)
+{
+    (void)p;
+    GLuint tex = 0;
+    glGenTextures(1, &tex);
+    glBindTexture(GL_TEXTURE_2D, tex);
+    egl_set_texture_params();
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, sf->w, sf->h, 0,
+                 GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+    GLenum err = glGetError();
+    if (err != GL_NO_ERROR) {
+        LOG_W("backend_egl: glTexImage2D fallback sid=%u: 0x%x",
+              sf->sid, err);
+        if (tex) glDeleteTextures(1, &tex);
+        return 0;
+    }
+    return tex;
+}
+
+static int egl_ensure_upload_buf(struct egl_priv *p, size_t need)
+{
+    if (p->upload_rgba_size >= need) return 0;
+    uint8_t *buf = realloc(p->upload_rgba, need);
+    if (!buf) return -ENOMEM;
+    p->upload_rgba = buf;
+    p->upload_rgba_size = need;
+    return 0;
+}
+
+static int egl_upload_cpu_texture(struct egl_priv *p,
+                                  struct egl_tex_entry *e,
+                                  const struct mc_surface *sf,
+                                  const struct mc_buf *b)
+{
+    if (e->uploaded_gen == b->content_gen) return 0;
+
+    egl_cache_flush(p, b->map, b->size, b->shm_fd);
+    if (!e->cpu_upload) {
+        e->uploaded_gen = b->content_gen;
+        return 0;
+    }
+    if (!b->map) return -EINVAL;
+
+    size_t row_bytes = (size_t)sf->w * 4;
+    size_t need = row_bytes * sf->h;
+    if (egl_ensure_upload_buf(p, need) < 0) {
+        LOG_W("backend_egl: no scratch buffer for CPU texture upload");
+        return -ENOMEM;
+    }
+
+    const uint8_t *src_base = b->map;
+    uint8_t *dst = p->upload_rgba;
+    for (int y = 0; y < sf->h; y++) {
+        const uint8_t *src = src_base + (size_t)y * sf->stride;
+        uint8_t *out = dst + (size_t)y * row_bytes;
+        for (int x = 0; x < sf->w; x++) {
+            out[0] = src[2];  /* R */
+            out[1] = src[1];  /* G */
+            out[2] = src[0];  /* B */
+            out[3] = src[3];  /* A */
+            src += 4;
+            out += 4;
+        }
+    }
+
+    glBindTexture(GL_TEXTURE_2D, e->tex);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, sf->w, sf->h,
+                    GL_RGBA, GL_UNSIGNED_BYTE, p->upload_rgba);
+    GLenum err = glGetError();
+    if (err != GL_NO_ERROR) {
+        LOG_W("backend_egl: glTexSubImage2D fallback sid=%u buf=%d: 0x%x",
+              sf->sid, e->buf_idx, err);
+        return -EIO;
+    }
+    e->uploaded_gen = b->content_gen;
+    return 0;
+}
+
 static struct egl_tex_entry *find_or_create_tex(struct egl_priv *p,
                                                 struct mc_surface *sf, int idx)
 {
@@ -194,19 +334,23 @@ static struct egl_tex_entry *find_or_create_tex(struct egl_priv *p,
     EGLImageKHR img = p->fpCreateImage(p->dpy, EGL_NO_CONTEXT,
                                        EGL_LINUX_DMA_BUF_EXT,
                                        (EGLClientBuffer)NULL, img_attrs);
+    GLuint tex = 0;
+    int cpu_upload = 0;
     if (img == EGL_NO_IMAGE_KHR) {
+        EGLint err = eglGetError();
         LOG_W("backend_egl: eglCreateImage(sid=%u buf=%d): 0x%x",
-              sf->sid, idx, eglGetError());
-        return NULL;
+              sf->sid, idx, err);
+        LOG_W("backend_egl: sid=%u buf=%d using CPU texture upload fallback",
+              sf->sid, idx);
+        tex = egl_create_cpu_upload_tex(p, sf);
+        if (!tex) return NULL;
+        cpu_upload = 1;
+    } else {
+        glGenTextures(1, &tex);
+        glBindTexture(GL_TEXTURE_2D, tex);
+        p->fpImg2Tex(GL_TEXTURE_2D, (GLeglImageOES)img);
+        egl_set_texture_params();
     }
-    GLuint tex;
-    glGenTextures(1, &tex);
-    glBindTexture(GL_TEXTURE_2D, tex);
-    p->fpImg2Tex(GL_TEXTURE_2D, (GLeglImageOES)img);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
     struct egl_tex_entry *e = &p->cache[p->cache_n++];
     e->sid = sf->sid;
@@ -215,6 +359,8 @@ static struct egl_tex_entry *find_or_create_tex(struct egl_priv *p,
     e->w = sf->w; e->h = sf->h; e->stride = (int)sf->stride;
     e->image = img;
     e->tex = tex;
+    e->cpu_upload = cpu_upload;
+    e->uploaded_gen = 0;
     return e;
 }
 
@@ -229,6 +375,7 @@ static int egl_open(struct mc_backend *be, const char *arg,
     (void)arg; (void)w_hint; (void)h_hint;
     struct egl_priv *p = calloc(1, sizeof(*p));
     if (!p) return -ENOMEM;
+    p->cedar_fd = -1;
 
     p->dpy = eglGetDisplay(EGL_DEFAULT_DISPLAY);
     if (p->dpy == EGL_NO_DISPLAY) { LOG_E("eglGetDisplay"); goto err; }
@@ -269,6 +416,7 @@ static int egl_open(struct mc_backend *be, const char *arg,
     if (!eglMakeCurrent(p->dpy, p->surf, p->surf, p->ctx)) {
         LOG_E("eglMakeCurrent"); goto err;
     }
+    p->cedar_fd = open(CEDAR_DEV_PATH, O_RDWR | O_CLOEXEC);
 
     p->fpCreateImage  = (PFNEGLCREATEIMAGEKHRPROC)
         eglGetProcAddress("eglCreateImageKHR");
@@ -314,6 +462,7 @@ static int egl_open(struct mc_backend *be, const char *arg,
 
 err:
     if (p) {
+        if (p->cedar_fd >= 0) close(p->cedar_fd);
         if (p->ctx)  eglDestroyContext(p->dpy, p->ctx);
         if (p->surf) eglDestroySurface(p->dpy, p->surf);
         if (p->dpy)  eglTerminate(p->dpy);
@@ -354,6 +503,8 @@ static void egl_close(struct mc_backend *be)
     if (p->ctx)  eglDestroyContext(p->dpy, p->ctx);
     if (p->surf) eglDestroySurface(p->dpy, p->surf);
     if (p->dpy)  eglTerminate(p->dpy);
+    if (p->cedar_fd >= 0) close(p->cedar_fd);
+    free(p->upload_rgba);
     free(p);
     be->priv = NULL;
 }
@@ -389,8 +540,10 @@ static void egl_draw_surface(struct mc_backend *be, struct mc_surface *sf)
     if (!p || !sf) return;
     int idx = (sf->pending_idx >= 0) ? sf->pending_idx : sf->cur_scanout;
     if (idx < 0) return;
+    const struct mc_buf *b = &sf->bufs[idx];
     struct egl_tex_entry *e = find_or_create_tex(p, sf, idx);
     if (!e) return;
+    if (egl_upload_cpu_texture(p, e, sf, b) < 0) return;
 
     /* FULLSCREEN role: assume opaque, skip alpha blend (one GPU
      * fragment less per pixel). POPUP / BG: alpha-blend over current

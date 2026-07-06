@@ -199,7 +199,7 @@ AWTK's own widget tree and GL renderer (nanovg-plus) are unchanged.
 ## 9. LVGL integration
 
 `ports/lvgl/lv_port_mc.{c,h}` is a single-file display + indev driver
-for LVGL 9.0 (DIRECT mode, double-buffered). Clients call
+for LVGL 8.1 (full_refresh mode, double-buffered). Clients call
 `lv_port_mc_init()` once with a surface they obtained from `mc_connect`
 + `mc_surface_create_shm`, then drive LVGL normally.
 
