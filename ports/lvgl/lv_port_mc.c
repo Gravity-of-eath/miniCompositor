@@ -1,5 +1,5 @@
 /*
- * LVGL 9.0 port for mc surfaces.
+ * LVGL 8.1 port for mc surfaces.
  *
  * Render mode: FULL with two buffers pointing straight at the mc surface's
  * two shm halves. LVGL repaints the whole screen into the active buffer each
@@ -11,12 +11,19 @@
  * buffer); the only cost is a full redraw per frame, fine at 800x480.
  *
  * Surfaces with role=POPUP can have a transparent screen: simply call
- *   lv_obj_set_style_bg_opa(lv_screen_active(), LV_OPA_TRANSP, 0);
- * before building the UI. LVGL 9 honors that at render time and writes
+ *   lv_obj_set_style_bg_opa(lv_scr_act(), LV_OPA_TRANSP, 0);
+ * before building the UI. LVGL 8 honors that at render time when
+ * LV_COLOR_SCREEN_TRANSP is enabled and writes
  * alpha=0 where no widget is drawn, so the compositor sees real transparency
  * outside rounded corners.
  *
- * Tick: install a callback that returns ms from CLOCK_MONOTONIC.
+ * Tick: lv_conf.h uses LV_TICK_CUSTOM_SYS_TIME_EXPR(custom_tick_get()).
+ *
+ * LVGL 8 caveat: lv_disp_flush_ready() clears draw_buf->buf_act when
+ * screen_transp=1. That is correct for copy-based display drivers, but here
+ * buf_act is a zero-copy mc buffer already committed to the compositor. We
+ * therefore clear the next buffer only after the compositor releases it, and
+ * call flush_ready with screen_transp temporarily disabled.
  */
 #define _GNU_SOURCE
 #include "lv_port_mc.h"
@@ -35,13 +42,15 @@ static int         g_n_holes;
 
 static mc_surface_t  *g_surf;
 static int            g_w, g_h, g_stride;
-static lv_display_t  *g_disp;
+static lv_disp_t     *g_disp;
+static lv_disp_draw_buf_t g_draw_buf;
+static lv_disp_drv_t g_disp_drv;
 
 /* 内部状态跟踪（从 lifecycle 事件更新）*/
 static volatile int g_is_hidden = 0;
 
 /* Per-frame damage list. Each flush_cb invocation appends one rect; on
- * lv_display_flush_is_last() we commit with the accumulated list. */
+ * lv_disp_flush_is_last() we commit with the accumulated list. */
 static mc_rect_t      g_dmg[MAX_FRAME_DMG];
 static int            g_dmg_n;
 
@@ -49,10 +58,6 @@ static int            g_dmg_n;
  * us px_map = the start of the active draw buffer, which matches one of
  * the mc buffer map pointers; we figure out which by pointer comparison. */
 static uint8_t *g_buf_addr[2];
-
-/* Tracks which mc buffer we last committed; -1 before first commit.
- * flush_wait_cb uses this to know which buffer it needs to wait on. */
-static int g_last_committed_idx = -1;
 
 static uint32_t mc_tick_cb(void)
 {
@@ -64,6 +69,11 @@ static uint32_t mc_tick_cb(void)
     int64_t total_ns = (int64_t)(t.tv_sec - t0.tv_sec) * 1000000000LL
                      + (int64_t)(t.tv_nsec - t0.tv_nsec);
     return (uint32_t)(total_ns / 1000000);
+}
+
+uint32_t custom_tick_get(void)
+{
+    return mc_tick_cb();
 }
 
 static void dmg_append(int x, int y, int w, int h)
@@ -104,10 +114,31 @@ static void punch_hole_in_buf(uint8_t *buf, const hole_rect_t *r)
     }
 }
 
-static void mc_flush_cb(lv_display_t *disp,
-                        const lv_area_t *area,
-                        uint8_t *px_map)
+static void lvgl8_prepare_next_draw_buffer(int committed_idx)
 {
+    int next_idx = 1 - committed_idx;
+    if (next_idx < 0 || next_idx >= 2 || !g_buf_addr[next_idx]) return;
+
+    int r = mc_surface_wait_buf_free(g_surf, next_idx);
+    if (r == 0) {
+        memset(g_buf_addr[next_idx], 0, (size_t)g_stride * (size_t)g_h);
+    }
+}
+
+static void lvgl8_flush_ready_without_autoclear(lv_disp_drv_t *drv)
+{
+    uint32_t screen_transp = drv->screen_transp;
+    drv->screen_transp = 0;
+    lv_disp_flush_ready(drv);
+    drv->screen_transp = screen_transp;
+}
+
+static void mc_flush_cb(lv_disp_drv_t *drv,
+                        const lv_area_t *area,
+                        lv_color_t *color_p)
+{
+    uint8_t *px_map = (uint8_t *)color_p;
+
     /* `px_map` is the start of the active draw buffer (i.e. one of our
      * mc shm pointers). It identifies which mc buffer LVGL rendered into
      * this frame; we map it back to an index by pointer comparison below. */
@@ -115,7 +146,7 @@ static void mc_flush_cb(lv_display_t *disp,
     int ah = area->y2 - area->y1 + 1;
     dmg_append(area->x1, area->y1, aw, ah);
 
-    if (lv_display_flush_is_last(disp)) {
+    if (lv_disp_flush_is_last(drv)) {
         int idx = (px_map == g_buf_addr[0]) ? 0
                 : (px_map == g_buf_addr[1]) ? 1 : -1;
         if (idx >= 0) {
@@ -127,12 +158,14 @@ static void mc_flush_cb(lv_display_t *disp,
                 dmg_append(g_holes[i].x, g_holes[i].y,
                            g_holes[i].w, g_holes[i].h);
             }
-            mc_surface_commit_idx(g_surf, idx, g_dmg, g_dmg_n);
-            g_last_committed_idx = idx;
+            int ret = mc_surface_commit_idx(g_surf, idx, g_dmg, g_dmg_n);
+            if (ret == 0) {
+                lvgl8_prepare_next_draw_buffer(idx);
+            }
         }
         g_dmg_n = 0;
     }
-    lv_display_flush_ready(disp);
+    lvgl8_flush_ready_without_autoclear(drv);
 }
 
 void lv_port_mc_add_hole(int x, int y, int w, int h)
@@ -150,6 +183,7 @@ void lv_port_mc_clear_holes(void) { g_n_holes = 0; }
 static mc_ctx_t       *g_indev_ctx;
 static int16_t         g_in_x, g_in_y;
 static lv_indev_state_t g_in_state = LV_INDEV_STATE_RELEASED;
+static lv_indev_drv_t  g_indev_drv;
 
 static lv_port_mc_event_cb_t g_user_event_cb;
 static void                 *g_user_event_user;
@@ -160,9 +194,9 @@ void lv_port_mc_set_event_cb(lv_port_mc_event_cb_t cb, void *user)
     g_user_event_user = user;
 }
 
-static void mc_indev_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
+static void mc_indev_read_cb(lv_indev_drv_t *indev_drv, lv_indev_data_t *data)
 {
-    (void)indev;
+    (void)indev_drv;
     /* Drain everything mc has queued; keep the latest snapshot. */
     mc_event_t ev;
     while (mc_dispatch(g_indev_ctx, &ev, 0) > 0) {
@@ -203,29 +237,18 @@ static void mc_indev_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
 int lv_port_mc_input_init(mc_ctx_t *ctx)
 {
     if (!ctx) return -1;
+    if (!g_disp) return -1;
     g_indev_ctx = ctx;
     g_in_state  = LV_INDEV_STATE_RELEASED;
     g_in_x = g_in_y = 0;
 
-    lv_indev_t *indev = lv_indev_create();
+    lv_indev_drv_init(&g_indev_drv);
+    g_indev_drv.type    = LV_INDEV_TYPE_POINTER;
+    g_indev_drv.read_cb = mc_indev_read_cb;
+    g_indev_drv.disp    = g_disp;
+    lv_indev_t *indev = lv_indev_drv_register(&g_indev_drv);
     if (!indev) return -1;
-    lv_indev_set_type   (indev, LV_INDEV_TYPE_POINTER);
-    lv_indev_set_read_cb(indev, mc_indev_read_cb);
-    lv_indev_set_display(indev, g_disp);
     return 0;
-}
-
-/* Called by LVGL before it starts rendering into the "other" draw buffer.
- * We only need to ensure THAT buffer is FREE on the compositor's side.
- * Waiting on both buffers (the old code) would serialize the whole
- * pipeline -- LVGL would block until the just-committed buffer is also
- * released, killing throughput. */
-static void mc_flush_wait_cb(lv_display_t *disp)
-{
-    (void)disp;
-    if (g_last_committed_idx < 0) return;       /* nothing in flight yet */
-    int next_idx = 1 - g_last_committed_idx;
-    (void)mc_surface_wait_buf_free(g_surf, next_idx);
 }
 
 int lv_port_mc_init(mc_surface_t *surf, int w, int h, int draw_buf_lines)
@@ -238,7 +261,6 @@ int lv_port_mc_init(mc_surface_t *surf, int w, int h, int draw_buf_lines)
     g_surf = surf;
     g_w = w; g_h = h;
     g_dmg_n = 0;
-    g_last_committed_idx = -1;
 
     int s;
     g_buf_addr[0] = (uint8_t *)mc_surface_buf_at(surf, 0, &s);
@@ -257,41 +279,34 @@ int lv_port_mc_init(mc_surface_t *surf, int w, int h, int draw_buf_lines)
     memset(g_buf_addr[0], 0, bytes);
     memset(g_buf_addr[1], 0, bytes);
 
-    lv_tick_set_cb(mc_tick_cb);
+    lv_disp_draw_buf_init(&g_draw_buf,
+                          g_buf_addr[0], g_buf_addr[1],
+                          (uint32_t)(w * h));
 
-    g_disp = lv_display_create(w, h);
+    lv_disp_drv_init(&g_disp_drv);
+    g_disp_drv.draw_buf = &g_draw_buf;
+    g_disp_drv.flush_cb = mc_flush_cb;
+    g_disp_drv.hor_res  = w;
+    g_disp_drv.ver_res  = h;
+    g_disp_drv.full_refresh = 1;
+    g_disp_drv.screen_transp = 1;
+
+    g_disp = lv_disp_drv_register(&g_disp_drv);
     if (!g_disp) return -1;
-
-    lv_display_set_color_format(g_disp, LV_COLOR_FORMAT_ARGB8888);
-    /* FULL (not DIRECT) render mode: LVGL repaints the ENTIRE screen into the
-     * active buffer every frame.  DIRECT only redraws each frame's invalid
-     * areas, relying on LVGL's cross-buffer dirty tracking to keep BOTH mc
-     * buffers consistent -- but with our commit/rotate that left stale (never-
-     * painted, alpha=0) scanlines in one buffer, which showed as transparent
-     * "white lines" over an opaque base (e.g. AWTK).  FULL guarantees every
-     * committed buffer is wholly painted.  Still zero-copy (LVGL renders
-     * straight into the mc buffer); cost is a full redraw per frame, fine at
-     * 800x480.  Holes are still punched post-render in mc_flush_cb. */
-    lv_display_set_buffers(g_disp,
-                           g_buf_addr[0], g_buf_addr[1],
-                           bytes,
-                           LV_DISPLAY_RENDER_MODE_FULL);
-    lv_display_set_flush_cb(g_disp, mc_flush_cb);
-    lv_display_set_flush_wait_cb(g_disp, mc_flush_wait_cb);
     return 0;
 }
 
 void lv_port_mc_deinit(void)
 {
     if (g_disp) {
-        lv_display_delete(g_disp);   /* also frees its default screen */
+        lv_disp_remove(g_disp);   /* also frees its default screen */
         g_disp = NULL;
     }
     g_surf = NULL;
+    g_indev_ctx = NULL;
     g_buf_addr[0] = g_buf_addr[1] = NULL;
     g_dmg_n = 0;
     g_n_holes = 0;
-    g_last_committed_idx = -1;
 }
 
 /* ===== Surface Visibility Control ===== */

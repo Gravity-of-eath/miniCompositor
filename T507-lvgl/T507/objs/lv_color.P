@@ -1,0 +1,42 @@
+lvgl/src/misc/lv_color.o: lvgl/src/misc/lv_color.c \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdc-predef.h \
+ lvgl/src/misc/lv_color.h lvgl/src/misc/../lv_conf_internal.h \
+ /develop/toolchain_t507/lib/gcc/aarch64-linux-gnu/7.4.1/include/stdint.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdint.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/libc-header-start.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/features.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/sys/cdefs.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/wordsize.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/long-double.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/gnu/stubs.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/gnu/stubs-lp64.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/types.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/typesizes.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/wchar.h \
+ lvgl/src/misc/../lv_conf_kconfig.h lvgl/src/misc/../../lv_conf.h \
+ lvgl/src/misc/lv_assert.h lvgl/src/misc/lv_log.h \
+ lvgl/src/misc/lv_types.h lvgl/src/misc/lv_mem.h \
+ /develop/toolchain_t507/lib/gcc/aarch64-linux-gnu/7.4.1/include/stddef.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/string.h \
+ lvgl/src/misc/lv_math.h
+lvgl/src/misc/lv_color.c :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdc-predef.h :
+ lvgl/src/misc/lv_color.h lvgl/src/misc/../lv_conf_internal.h :
+ /develop/toolchain_t507/lib/gcc/aarch64-linux-gnu/7.4.1/include/stdint.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdint.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/libc-header-start.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/features.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/sys/cdefs.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/wordsize.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/long-double.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/gnu/stubs.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/gnu/stubs-lp64.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/types.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/typesizes.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/wchar.h :
+ lvgl/src/misc/../lv_conf_kconfig.h lvgl/src/misc/../../lv_conf.h :
+ lvgl/src/misc/lv_assert.h lvgl/src/misc/lv_log.h :
+ lvgl/src/misc/lv_types.h lvgl/src/misc/lv_mem.h :
+ /develop/toolchain_t507/lib/gcc/aarch64-linux-gnu/7.4.1/include/stddef.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/string.h :
+ lvgl/src/misc/lv_math.h :

@@ -1,5 +1,5 @@
 /*
- * demo-fullscreen (LVGL 9.0): full-screen UI with localized animations.
+ * demo-fullscreen (LVGL 8.1): full-screen UI with localized animations.
  *
  *   ┌──────────────────────────────────────────────┐
  *   │  Dashboard (mc)                ◉ tick        │  title bar (static)
@@ -141,7 +141,7 @@ static void on_screen_tap(lv_event_t *e)
 
 static void build_ui(int w, int h)
 {
-    lv_obj_t *scr = lv_screen_active();
+    lv_obj_t *scr = lv_scr_act();
     lv_obj_set_style_bg_color(scr, lv_color_hex(g_bg_color), LV_PART_MAIN);
     lv_obj_set_style_bg_opa  (scr, LV_OPA_COVER,           LV_PART_MAIN);
 
@@ -155,7 +155,7 @@ static void build_ui(int w, int h)
 
     lv_obj_t *title = lv_label_create(bar);
     char title_text[64];
-    snprintf(title_text, sizeof(title_text), "[%s] mc 9.0 dashboard", g_app_name);
+    snprintf(title_text, sizeof(title_text), "[%s] mc 8.1 dashboard", g_app_name);
     lv_label_set_text(title, title_text);
     lv_obj_set_style_text_color(title, lv_color_white(), LV_PART_MAIN);
     lv_obj_align(title, LV_ALIGN_LEFT_MID, 12, 0);

@@ -17,7 +17,7 @@
 #     res/                            AWTK demo assets
 #     scripts/start.sh, stop.sh       deploy/run helpers
 #     sdk/                            dev kit: headers + libs to build mc
-#       include/{mc,lvgl,lvgl-conf,ports,awtk}, lib/{libmc.a,liblvgl9.a,libawtk.so}
+#       include/{mc,lvgl,lvgl-conf,ports,awtk}, lib/{libmc.a,liblvgl8.a,libawtk.so}
 #   output/<PLATFORM>/mc-<PLATFORM>-<DATE>.tar.gz   archive of the above
 #
 # Honoured env vars:
@@ -30,7 +30,7 @@
 #                T113 builds AWTK by default (software mc_sw lcd client);
 #                set SKIP_AWTK=1 to skip it (e.g. if scons is unavailable).
 #   SKIP_LVGL=1  skip the LVGL demos. Auto-on when the platform has no
-#                prebuilt deps_libs/<PLATFORM>/lvgl/liblvgl9.a (e.g. T113,
+#                prebuilt deps_libs/<PLATFORM>/lvgl/liblvgl8.a (e.g. T113,
 #                whose LVGL port isn't in the tree yet). Override =0 once
 #                that lib is built.
 
@@ -81,14 +81,14 @@ T113)
     ;;
 esac
 
-# LVGL demos need liblvgl9.a for the platform. T507 ships a prebuilt one;
-# T113 builds it on demand (below) from the shared v9.0 source + its own
+# LVGL demos need liblvgl8.a for the platform. T507 ships a prebuilt one;
+# T113 builds it on demand (below) from the shared v8.1.0 source + its own
 # lv_conf.h. Only skip the demos when we have neither the lib nor the means
 # to build it -- otherwise `make demos` would abort the package under `set -e`.
 # Honour an explicit SKIP_LVGL if given.
 if [[ -z "${SKIP_LVGL:-}" ]]; then
-    if [[ -f "deps_libs/$PLATFORM/lvgl/liblvgl9.a" ]] || \
-       { [[ -d "deps_source/$PLATFORM/lvgl-release-v9.0/src" ]] && \
+    if [[ -f "deps_libs/$PLATFORM/lvgl/liblvgl8.a" ]] || \
+       { [[ -d "deps_source/$PLATFORM/lvgl-release-v8.1.0/src" ]] && \
          [[ -f "deps_libs/$PLATFORM/lvgl/lv_conf.h" ]]; }; then
         SKIP_LVGL=0
     else
@@ -155,14 +155,21 @@ run make "${MAKE_PLATFORM_FLAGS[@]}" -j"$JOBS"
 if [[ "$SKIP_LVGL" == "1" ]]; then
     warn "SKIP_LVGL=1 -- no LVGL lib or source for $PLATFORM, skipping LVGL demos"
 else
-    LVGL_LIB="deps_libs/$PLATFORM/lvgl/liblvgl9.a"
-    if [[ ! -f "$LVGL_LIB" ]]; then
-        # T507 commits a prebuilt lib; T113 builds it here from the shared
-        # v9.0 source. Pass CC/AR on the command line (command-line origin
-        # beats the Makefile's default) so the cross compiler is really used
-        # -- a plain `?=` would silently fall back to the host gcc.
-        log "building LVGL static lib for $PLATFORM (one-time, ~280 files)"
-        run make -C "deps_libs/$PLATFORM/lvgl" CC="$CC" AR="${AR:-${CROSS_COMPILE:-}ar}" -j"$JOBS"
+    LVGL_LIB_DIR="deps_libs/$PLATFORM/lvgl"
+    LVGL_SRC_DIR="deps_source/$PLATFORM/lvgl-release-v8.1.0"
+    LVGL_LIB="$LVGL_LIB_DIR/liblvgl8.a"
+    if [[ -d "$LVGL_SRC_DIR/src" && -f "$LVGL_LIB_DIR/lv_conf.h" ]]; then
+        # Rebuild from source in the active cross environment. This avoids
+        # reusing a host-built archive after local verification or a platform
+        # switch, which would later fail to link with "file format error".
+        LVGL_MAKE_ARGS=( -C "$LVGL_LIB_DIR" CROSS=1 )
+        [[ -n "${CC:-}" ]] && LVGL_MAKE_ARGS+=( "CC=$CC" )
+        [[ -n "${AR:-}" ]] && LVGL_MAKE_ARGS+=( "AR=$AR" )
+        log "building LVGL static lib for $PLATFORM"
+        run make "${LVGL_MAKE_ARGS[@]}" clean
+        run make "${LVGL_MAKE_ARGS[@]}" -j"$JOBS"
+    elif [[ ! -f "$LVGL_LIB" ]]; then
+        die "LVGL enabled but neither $LVGL_LIB nor $LVGL_SRC_DIR/src is available"
     fi
     log "building LVGL demos"
     run make "${MAKE_PLATFORM_FLAGS[@]}" demos -j"$JOBS"
@@ -269,17 +276,17 @@ cp -v common/proto.h    "$SDK/include/mc/"
 cp -v build/libmc.a     "$SDK/lib/"
 
 # --- LVGL (when built/available) ---
-LVGL_SRC_DIR="deps_source/$PLATFORM/lvgl-release-v9.0"
+LVGL_SRC_DIR="deps_source/$PLATFORM/lvgl-release-v8.1.0"
 LVGL_LIB_DIR="deps_libs/$PLATFORM/lvgl"
-if [[ "$SKIP_LVGL" != "1" && -f "$LVGL_LIB_DIR/liblvgl9.a" ]]; then
-    log "  + LVGL headers + liblvgl9.a"
+if [[ "$SKIP_LVGL" != "1" && -f "$LVGL_LIB_DIR/liblvgl8.a" ]]; then
+    log "  + LVGL headers + liblvgl8.a"
     copy_headers "$LVGL_SRC_DIR" "$SDK/include/lvgl"
     mkdir -p "$SDK/include/lvgl-conf" "$SDK/include/ports"
     cp -v "$LVGL_LIB_DIR/lv_conf.h" "$SDK/include/lvgl-conf/"
     cp -v ports/lvgl/lv_port_mc.h   "$SDK/include/ports/"
-    cp -v "$LVGL_LIB_DIR/liblvgl9.a" "$SDK/lib/"
+    cp -v "$LVGL_LIB_DIR/liblvgl8.a" "$SDK/lib/"
 else
-    warn "  LVGL not packaged in SDK (no liblvgl9.a)"
+    warn "  LVGL not packaged in SDK (no liblvgl8.a)"
 fi
 
 # --- AWTK (when built) ---
@@ -298,11 +305,11 @@ Built: $(date -u +%Y-%m-%dT%H:%M:%SZ)
 
 Layout:
   include/mc/         mc client API (mc.h, proto.h)
-  include/lvgl/       LVGL 9.0 headers (#include "lvgl.h")
+  include/lvgl/       LVGL 8.1 headers (#include "lvgl.h")
   include/lvgl-conf/  lv_conf.h for this platform
   include/ports/      lv_port_mc.h (LVGL <-> mc glue)
   include/awtk/       AWTK headers (#include "awtk.h")
-  lib/                libmc.a, liblvgl9.a, libawtk.so (+ companions)
+  lib/                libmc.a, liblvgl8.a, libawtk.so (+ companions)
 
 Cross toolchain: the same one build.sh used for $PLATFORM
   (e.g. $PLATFORM=T113 -> ${T113_TOOLCHAIN:-arm-openwrt-linux-muslgnueabi-}gcc).
@@ -314,7 +321,7 @@ Build an LVGL mc client:
   \$CC app.c \\
       -Isdk/include/mc -Isdk/include/lvgl -Isdk/include/lvgl-conf \\
       -Isdk/include/ports -DLV_CONF_INCLUDE_SIMPLE \\
-      sdk/lib/libmc.a sdk/lib/liblvgl9.a -lm -lpthread -o app
+      sdk/lib/libmc.a sdk/lib/liblvgl8.a -lm -lpthread -o app
   (link your app's lv_port_mc.c too, or reuse the one in ports/.)
 
 AWTK: include/awtk/ holds the awtk/src public headers and lib/libawtk.so
@@ -364,9 +371,14 @@ esac
 cat > "$STAGE/scripts/start.sh" <<EOF
 #!/bin/sh
 # Start mc-compositor + LVGL demos + AWTK demo on the device.
-# HERE resolves to the staging root (this script's parent dir), so it works
-# both deployed at /data/mc_stack and run in-place (e.g. /tmp/staging).
-HERE="\$(cd "\$(dirname "\$0")/.." && pwd)"
+# HERE resolves to the stack root. It works when deployed as
+# /data/mc_stack/start.sh and when run in-place as staging/scripts/start.sh.
+SCRIPT_DIR="\$(cd "\$(dirname "\$0")" && pwd)"
+if [ -d "\$SCRIPT_DIR/bin" ]; then
+    HERE="\$SCRIPT_DIR"
+else
+    HERE="\$(cd "\$SCRIPT_DIR/.." && pwd)"
+fi
 LIB="\$HERE/lib"
 
 # kill any previous instances
@@ -395,27 +407,34 @@ launch /tmp/mc-compositor.log \\
     "\$HERE/bin/mc-compositor -v --backend $START_BACKEND --socket /tmp/mc.sock --input \$INPUT"
 sleep 1
 
-# --- Mixed AWTK + LVGL overlay test ---
-# 2. AWTK demo as the FULLSCREEN base layer (bottom). AWTK's mc surface is
-#    sized to the whole screen (lcd_mc queries mc_get_screen_info), so it
-#    runs as MC_ROLE_FULLSCREEN. Falls back to an LVGL fullscreen if AWTK
-#    wasn't built.
-if [ -x "\$HERE/bin/awtk-demo" ]; then
-    launch /tmp/mc-awtk.log \\
-        "cd \$HERE && LD_LIBRARY_PATH=\$LIB:/usr/lib MC_SOCKET=/tmp/mc.sock MC_APP_NAME=awtk-demo MC_ROLE=fullscreen \$HERE/bin/awtk-demo"
-    sleep 3
-elif [ -x "\$HERE/bin/demo-fullscreen" ]; then
+# --- LVGL smoke test ---
+# 2. LVGL demo as the default FULLSCREEN base layer. Keep this path first so
+#    the LVGL T507 package can be validated even when awtk-demo is also staged.
+AWTK_STARTED=0
+if [ -x "\$HERE/bin/demo-fullscreen" ]; then
     launch /tmp/mc-dashboard.log \\
         "\$HERE/bin/demo-fullscreen --socket /tmp/mc.sock --name dashboard --bg 0xFF205080"
     sleep 2
+elif [ -x "\$HERE/bin/awtk-demo" ]; then
+    launch /tmp/mc-awtk.log \\
+        "cd \$HERE && LD_LIBRARY_PATH=\$LIB:/usr/lib MC_SOCKET=/tmp/mc.sock MC_APP_NAME=awtk-demo MC_ROLE=fullscreen \$HERE/bin/awtk-demo"
+    AWTK_STARTED=1
+    sleep 3
 fi
 
-# 3. LVGL popup overlay on TOP. Its transparent rounded card lets the AWTK
-#    layer beneath show through -- this is the heterogeneous AWTK+LVGL
-#    compositing test (opaque base via BITBLT_H + alpha popup via BLD_H).
+# Optional AWTK fullscreen launch. It may take fullscreen focus from the LVGL
+# dashboard, so leave it opt-in for the LVGL demo package smoke test.
+if [ "\${MC_START_AWTK:-0}" = "1" ] && [ "\$AWTK_STARTED" != "1" ] && [ -x "\$HERE/bin/awtk-demo" ]; then
+    launch /tmp/mc-awtk.log \\
+        "cd \$HERE && LD_LIBRARY_PATH=\$LIB:/usr/lib MC_SOCKET=/tmp/mc.sock MC_APP_NAME=awtk-demo MC_ROLE=fullscreen \$HERE/bin/awtk-demo"
+    sleep 3
+fi
+
+# 3. LVGL popup overlay on TOP. Its transparent rounded card lets the LVGL
+#    fullscreen layer beneath show through.
 if [ -x "\$HERE/bin/demo-popup" ]; then
     launch /tmp/mc-popup.log \\
-        "\$HERE/bin/demo-popup --socket /tmp/mc.sock --x 220 --y 120 --w 360 --h 240"
+        "\$HERE/bin/demo-popup --socket /tmp/mc.sock --x 220 --y 120 --w 384 --h 240"
     sleep 2
 fi
 

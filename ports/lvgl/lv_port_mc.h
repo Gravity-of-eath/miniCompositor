@@ -6,9 +6,9 @@
 
 /* Bind an LVGL display to a mc surface. Returns 0 on success.
  *
- * Uses LV_DISPLAY_RENDER_MODE_DIRECT with the surface's two shm buffers as
- * the LVGL draw buffers. LVGL 9 itself keeps the two buffers in sync
- * across frames, so we don't have to copy anything ourselves.
+ * Uses LVGL 8 full_refresh with the surface's two shm buffers as the LVGL
+ * draw buffers. LVGL repaints the whole screen into the active buffer before
+ * each commit, so we don't have to copy anything ourselves.
  *
  * `draw_buf_lines` is unused (kept for API stability with the old port).
  */

@@ -58,7 +58,7 @@ static int band_y_for(uint8_t pos)
 
 static void build_card(const char *text)
 {
-    lv_obj_t *scr = lv_screen_active();
+    lv_obj_t *scr = lv_scr_act();
     lv_obj_set_style_bg_opa(scr, LV_OPA_TRANSP, LV_PART_MAIN);  /* band is transparent */
 
     lv_obj_t *card = lv_obj_create(scr);
@@ -109,7 +109,7 @@ static void show(const char *text, uint32_t dur_ms, uint8_t pos)
         return;
     }
     build_card(text);
-    lv_refr_now(lv_display_get_default());  /* render+commit one frame now */
+    lv_refr_now(lv_disp_get_default());  /* render+commit one frame now */
 
     g_visible   = 1;
     g_expire_ms = now_ms() + dur_ms;

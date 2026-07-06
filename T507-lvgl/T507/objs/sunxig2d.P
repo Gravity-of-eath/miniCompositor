@@ -1,0 +1,6 @@
+lv_drivers/display/sunxig2d.o: lv_drivers/display/sunxig2d.c \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdc-predef.h \
+ lv_drivers/display/sunxig2d.h
+lv_drivers/display/sunxig2d.c :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdc-predef.h :
+ lv_drivers/display/sunxig2d.h :

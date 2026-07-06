@@ -1,5 +1,5 @@
-# Build LVGL 9.0 as a static library (liblvgl9.a).
-# Source: ../../../deps_source/T507/lvgl-release-v9.0/src
+# Build LVGL 8.1 as a static library (liblvgl8.a).
+# Source: ../../../deps_source/T507/lvgl-release-v8.1.0/src
 # Config: ./lv_conf.h (LV_CONF_INCLUDE_SIMPLE)
 #
 # Native:        make -C deps_libs/T507/lvgl
@@ -13,17 +13,17 @@ endif
 CC ?= cc
 AR ?= ar
 
-LVGL_SRC_ROOT := ../../../deps_source/T507/lvgl-release-v9.0
+LVGL_SRC_ROOT := ../../../deps_source/T507/lvgl-release-v8.1.0
 SRC_DIR := $(LVGL_SRC_ROOT)/src
 OUT_DIR := build
-LIB     := liblvgl9.a
+LIB     := liblvgl8.a
 
 CFLAGS := -std=gnu99 -O2 -g -fPIC \
           -Wall -Wno-unused-function -Wno-unused-parameter \
           -Wno-unused-variable -Wno-missing-field-initializers \
           -Wno-implicit-fallthrough -Wno-format \
-          -I$(LVGL_SRC_ROOT) \
-          -I. -DLV_CONF_INCLUDE_SIMPLE
+          -I. \
+          -I$(LVGL_SRC_ROOT) -DLV_CONF_INCLUDE_SIMPLE
 
 SRCS := $(shell find $(SRC_DIR) -name '*.c')
 OBJS := $(SRCS:$(SRC_DIR)/%.c=$(OUT_DIR)/%.o)

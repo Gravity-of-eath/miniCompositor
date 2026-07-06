@@ -1,0 +1,4 @@
+lvgl/src/misc/lv_templ.o: lvgl/src/misc/lv_templ.c \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdc-predef.h
+lvgl/src/misc/lv_templ.c :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdc-predef.h :

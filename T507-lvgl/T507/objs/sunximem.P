@@ -1,0 +1,6 @@
+lv_drivers/display/sunximem.o: lv_drivers/display/sunximem.c \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdc-predef.h \
+ lv_drivers/display/sunximem.h
+lv_drivers/display/sunximem.c :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdc-predef.h :
+ lv_drivers/display/sunximem.h :

@@ -12,7 +12,7 @@ build/
 !deps_libs/*/tslib/lib/*.so.*
 !deps_libs/*/tslib/lib/ts/*.so
 # Whitelist: LVGL pre-built static lib (rebuildable from source under deps_source/)
-!deps_libs/*/lvgl/liblvgl9.a
+!deps_libs/*/lvgl/liblvgl8.a
 
 # Auto-generated dep files (-MMD -MP)
 *.d

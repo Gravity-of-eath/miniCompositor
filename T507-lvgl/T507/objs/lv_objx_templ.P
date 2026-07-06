@@ -1,0 +1,4 @@
+lvgl/src/widgets/lv_objx_templ.o: lvgl/src/widgets/lv_objx_templ.c \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdc-predef.h
+lvgl/src/widgets/lv_objx_templ.c :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdc-predef.h :

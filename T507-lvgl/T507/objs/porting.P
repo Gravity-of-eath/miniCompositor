@@ -1,0 +1,326 @@
+porting.o: porting.c \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdc-predef.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/errno.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/features.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/sys/cdefs.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/wordsize.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/long-double.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/gnu/stubs.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/gnu/stubs-lp64.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/errno.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/linux/errno.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm/errno.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm-generic/errno.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm-generic/errno-base.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/fcntl.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/types.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/typesizes.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/fcntl.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/fcntl-linux.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/getopt.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/string.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/libc-header-start.h \
+ /develop/toolchain_t507/lib/gcc/aarch64-linux-gnu/7.4.1/include/stddef.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdlib.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/stdlib-float.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdio.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/libio.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/_G_config.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/wchar.h \
+ /develop/toolchain_t507/lib/gcc/aarch64-linux-gnu/7.4.1/include/stdarg.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/stdio_lim.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/sys_errlist.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/sys/mman.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/mman.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/mman-linux.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/sys/ioctl.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/ioctls.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm/ioctls.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm-generic/ioctls.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/linux/ioctl.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm/ioctl.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm-generic/ioctl.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/ioctl-types.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/sys/ttydefaults.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/sys/types.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/types/clockid_t.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/types/time_t.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/types/timer_t.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/sys/socket.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/sys/uio.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/uio.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/socket.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/socket_type.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/sockaddr.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm/socket.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm-generic/socket.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm/sockios.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm-generic/sockios.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/sys/un.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/sys/stat.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/stat.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/endian.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/endian.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/time.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/time.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/types/clock_t.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/types/struct_tm.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/types/struct_timespec.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/unistd.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/posix_opt.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/confname.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/linux/fb.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/linux/types.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm/types.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm-generic/types.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm-generic/int-ll64.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm/bitsperlong.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm-generic/bitsperlong.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/linux/posix_types.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/linux/stddef.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm/posix_types.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm-generic/posix_types.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/linux/i2c.h \
+ lvgl/lvgl.h lvgl/src/misc/lv_log.h lvgl/src/misc/../lv_conf_internal.h \
+ /develop/toolchain_t507/lib/gcc/aarch64-linux-gnu/7.4.1/include/stdint.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdint.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/wchar.h \
+ lvgl/src/misc/../lv_conf_kconfig.h lvgl/src/misc/../../lv_conf.h \
+ lvgl/src/misc/lv_types.h lvgl/src/misc/lv_timer.h \
+ /develop/toolchain_t507/lib/gcc/aarch64-linux-gnu/7.4.1/include/stdbool.h \
+ lvgl/src/misc/lv_math.h lvgl/src/misc/lv_mem.h lvgl/src/misc/lv_async.h \
+ lvgl/src/misc/lv_anim_timeline.h lvgl/src/misc/lv_anim.h \
+ lvgl/src/misc/lv_printf.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/inttypes.h \
+ lvgl/src/hal/lv_hal.h lvgl/src/hal/lv_hal_disp.h lvgl/src/hal/lv_hal.h \
+ lvgl/src/hal/../draw/lv_img_buf.h \
+ lvgl/src/hal/../draw/../misc/lv_color.h \
+ lvgl/src/hal/../draw/../misc/../lv_conf_internal.h \
+ lvgl/src/hal/../draw/../misc/lv_assert.h \
+ lvgl/src/hal/../draw/../misc/lv_log.h \
+ lvgl/src/hal/../draw/../misc/lv_mem.h \
+ lvgl/src/hal/../draw/../misc/lv_math.h \
+ lvgl/src/hal/../draw/../misc/lv_types.h \
+ lvgl/src/hal/../draw/../misc/lv_area.h lvgl/src/hal/../misc/lv_color.h \
+ lvgl/src/hal/../misc/lv_area.h lvgl/src/hal/../misc/lv_ll.h \
+ lvgl/src/hal/../misc/lv_timer.h lvgl/src/hal/lv_hal_indev.h \
+ lvgl/src/hal/../lv_conf_internal.h lvgl/src/hal/lv_hal_tick.h \
+ lvgl/src/core/lv_obj.h lvgl/src/core/../lv_conf_internal.h \
+ lvgl/src/core/../misc/lv_style.h lvgl/src/core/../misc/../font/lv_font.h \
+ lvgl/src/core/../misc/../font/../lv_conf_internal.h \
+ lvgl/src/core/../misc/../font/lv_symbol_def.h \
+ lvgl/src/core/../misc/../font/../misc/lv_area.h \
+ lvgl/src/core/../misc/lv_color.h lvgl/src/core/../misc/lv_area.h \
+ lvgl/src/core/../misc/lv_anim.h lvgl/src/core/../misc/lv_txt.h \
+ lvgl/src/core/../misc/../lv_conf_internal.h \
+ lvgl/src/core/../misc/lv_printf.h lvgl/src/core/../misc/lv_types.h \
+ lvgl/src/core/../misc/lv_assert.h lvgl/src/core/../misc/lv_bidi.h \
+ lvgl/src/core/../misc/lv_style_gen.h lvgl/src/core/../misc/lv_types.h \
+ lvgl/src/core/../misc/lv_area.h lvgl/src/core/../misc/lv_color.h \
+ lvgl/src/core/../misc/lv_assert.h lvgl/src/core/../hal/lv_hal.h \
+ lvgl/src/core/lv_obj_tree.h lvgl/src/core/lv_obj_pos.h \
+ lvgl/src/core/lv_obj_scroll.h lvgl/src/core/../misc/lv_anim.h \
+ lvgl/src/core/lv_obj_style.h lvgl/src/core/../misc/lv_bidi.h \
+ lvgl/src/core/lv_obj_style_gen.h lvgl/src/core/lv_obj_draw.h \
+ lvgl/src/core/../draw/lv_draw.h \
+ lvgl/src/core/../draw/../lv_conf_internal.h \
+ lvgl/src/core/../draw/../misc/lv_style.h \
+ lvgl/src/core/../draw/../misc/lv_txt.h \
+ lvgl/src/core/../draw/lv_img_decoder.h \
+ lvgl/src/core/../draw/lv_img_buf.h lvgl/src/core/../draw/../misc/lv_fs.h \
+ lvgl/src/core/../draw/../misc/../lv_conf_internal.h \
+ lvgl/src/core/../draw/../misc/lv_types.h \
+ lvgl/src/core/../draw/../misc/lv_area.h \
+ lvgl/src/core/../draw/lv_img_cache.h \
+ lvgl/src/core/../draw/lv_draw_rect.h \
+ lvgl/src/core/../draw/lv_draw_blend.h \
+ lvgl/src/core/../draw/../misc/lv_color.h \
+ lvgl/src/core/../draw/lv_draw_mask.h \
+ lvgl/src/core/../draw/../misc/lv_math.h \
+ lvgl/src/core/../draw/../font/lv_font.h \
+ lvgl/src/core/../draw/lv_draw_label.h \
+ lvgl/src/core/../draw/../misc/lv_bidi.h \
+ lvgl/src/core/../draw/lv_draw_img.h lvgl/src/core/../draw/lv_draw_line.h \
+ lvgl/src/core/../draw/lv_draw_triangle.h \
+ lvgl/src/core/../draw/lv_draw_arc.h lvgl/src/core/lv_obj_class.h \
+ lvgl/src/core/lv_event.h lvgl/src/core/lv_group.h \
+ lvgl/src/core/../misc/lv_ll.h lvgl/src/core/lv_group.h \
+ lvgl/src/core/lv_indev.h lvgl/src/core/lv_obj.h \
+ lvgl/src/core/../hal/lv_hal_indev.h lvgl/src/core/lv_refr.h \
+ lvgl/src/core/lv_disp.h lvgl/src/core/lv_theme.h \
+ lvgl/src/core/../core/lv_obj.h lvgl/src/core/lv_theme.h \
+ lvgl/src/font/lv_font.h lvgl/src/font/lv_font_loader.h \
+ lvgl/src/font/lv_font_fmt_txt.h lvgl/src/font/lv_font.h \
+ lvgl/src/widgets/lv_arc.h lvgl/src/widgets/../lv_conf_internal.h \
+ lvgl/src/widgets/../core/lv_obj.h lvgl/src/widgets/lv_img.h \
+ lvgl/src/widgets/../misc/lv_fs.h lvgl/src/widgets/../draw/lv_draw.h \
+ lvgl/src/widgets/lv_label.h lvgl/src/widgets/../font/lv_font.h \
+ lvgl/src/widgets/../font/lv_symbol_def.h \
+ lvgl/src/widgets/../misc/lv_txt.h lvgl/src/draw/lv_draw.h \
+ lvgl/src/lv_api_map.h lvgl/src/../lvgl.h lv_drivers/display/sunxifb.h \
+ lv_drivers/display/../../lv_drv_conf.h \
+ lv_drivers/display/../../lvgl/lv_conf.h lvgl/lvgl.h \
+ lv_drivers/indev/evdev.h lv_drivers/indev/../../lv_drv_conf.h
+porting.c :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdc-predef.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/errno.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/features.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/sys/cdefs.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/wordsize.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/long-double.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/gnu/stubs.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/gnu/stubs-lp64.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/errno.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/linux/errno.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm/errno.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm-generic/errno.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm-generic/errno-base.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/fcntl.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/types.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/typesizes.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/fcntl.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/fcntl-linux.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/getopt.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/string.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/libc-header-start.h :
+ /develop/toolchain_t507/lib/gcc/aarch64-linux-gnu/7.4.1/include/stddef.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdlib.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/stdlib-float.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdio.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/libio.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/_G_config.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/wchar.h :
+ /develop/toolchain_t507/lib/gcc/aarch64-linux-gnu/7.4.1/include/stdarg.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/stdio_lim.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/sys_errlist.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/sys/mman.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/mman.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/mman-linux.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/sys/ioctl.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/ioctls.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm/ioctls.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm-generic/ioctls.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/linux/ioctl.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm/ioctl.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm-generic/ioctl.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/ioctl-types.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/sys/ttydefaults.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/sys/types.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/types/clockid_t.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/types/time_t.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/types/timer_t.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/sys/socket.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/sys/uio.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/uio.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/socket.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/socket_type.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/sockaddr.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm/socket.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm-generic/socket.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm/sockios.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm-generic/sockios.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/sys/un.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/sys/stat.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/stat.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/endian.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/endian.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/time.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/time.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/types/clock_t.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/types/struct_tm.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/types/struct_timespec.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/unistd.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/posix_opt.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/confname.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/linux/fb.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/linux/types.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm/types.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm-generic/types.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm-generic/int-ll64.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm/bitsperlong.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm-generic/bitsperlong.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/linux/posix_types.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/linux/stddef.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm/posix_types.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/asm-generic/posix_types.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/linux/i2c.h :
+ lvgl/lvgl.h lvgl/src/misc/lv_log.h lvgl/src/misc/../lv_conf_internal.h :
+ /develop/toolchain_t507/lib/gcc/aarch64-linux-gnu/7.4.1/include/stdint.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdint.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/wchar.h :
+ lvgl/src/misc/../lv_conf_kconfig.h lvgl/src/misc/../../lv_conf.h :
+ lvgl/src/misc/lv_types.h lvgl/src/misc/lv_timer.h :
+ /develop/toolchain_t507/lib/gcc/aarch64-linux-gnu/7.4.1/include/stdbool.h :
+ lvgl/src/misc/lv_math.h lvgl/src/misc/lv_mem.h lvgl/src/misc/lv_async.h :
+ lvgl/src/misc/lv_anim_timeline.h lvgl/src/misc/lv_anim.h :
+ lvgl/src/misc/lv_printf.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/inttypes.h :
+ lvgl/src/hal/lv_hal.h lvgl/src/hal/lv_hal_disp.h lvgl/src/hal/lv_hal.h :
+ lvgl/src/hal/../draw/lv_img_buf.h :
+ lvgl/src/hal/../draw/../misc/lv_color.h :
+ lvgl/src/hal/../draw/../misc/../lv_conf_internal.h :
+ lvgl/src/hal/../draw/../misc/lv_assert.h :
+ lvgl/src/hal/../draw/../misc/lv_log.h :
+ lvgl/src/hal/../draw/../misc/lv_mem.h :
+ lvgl/src/hal/../draw/../misc/lv_math.h :
+ lvgl/src/hal/../draw/../misc/lv_types.h :
+ lvgl/src/hal/../draw/../misc/lv_area.h lvgl/src/hal/../misc/lv_color.h :
+ lvgl/src/hal/../misc/lv_area.h lvgl/src/hal/../misc/lv_ll.h :
+ lvgl/src/hal/../misc/lv_timer.h lvgl/src/hal/lv_hal_indev.h :
+ lvgl/src/hal/../lv_conf_internal.h lvgl/src/hal/lv_hal_tick.h :
+ lvgl/src/core/lv_obj.h lvgl/src/core/../lv_conf_internal.h :
+ lvgl/src/core/../misc/lv_style.h lvgl/src/core/../misc/../font/lv_font.h :
+ lvgl/src/core/../misc/../font/../lv_conf_internal.h :
+ lvgl/src/core/../misc/../font/lv_symbol_def.h :
+ lvgl/src/core/../misc/../font/../misc/lv_area.h :
+ lvgl/src/core/../misc/lv_color.h lvgl/src/core/../misc/lv_area.h :
+ lvgl/src/core/../misc/lv_anim.h lvgl/src/core/../misc/lv_txt.h :
+ lvgl/src/core/../misc/../lv_conf_internal.h :
+ lvgl/src/core/../misc/lv_printf.h lvgl/src/core/../misc/lv_types.h :
+ lvgl/src/core/../misc/lv_assert.h lvgl/src/core/../misc/lv_bidi.h :
+ lvgl/src/core/../misc/lv_style_gen.h lvgl/src/core/../misc/lv_types.h :
+ lvgl/src/core/../misc/lv_area.h lvgl/src/core/../misc/lv_color.h :
+ lvgl/src/core/../misc/lv_assert.h lvgl/src/core/../hal/lv_hal.h :
+ lvgl/src/core/lv_obj_tree.h lvgl/src/core/lv_obj_pos.h :
+ lvgl/src/core/lv_obj_scroll.h lvgl/src/core/../misc/lv_anim.h :
+ lvgl/src/core/lv_obj_style.h lvgl/src/core/../misc/lv_bidi.h :
+ lvgl/src/core/lv_obj_style_gen.h lvgl/src/core/lv_obj_draw.h :
+ lvgl/src/core/../draw/lv_draw.h :
+ lvgl/src/core/../draw/../lv_conf_internal.h :
+ lvgl/src/core/../draw/../misc/lv_style.h :
+ lvgl/src/core/../draw/../misc/lv_txt.h :
+ lvgl/src/core/../draw/lv_img_decoder.h :
+ lvgl/src/core/../draw/lv_img_buf.h lvgl/src/core/../draw/../misc/lv_fs.h :
+ lvgl/src/core/../draw/../misc/../lv_conf_internal.h :
+ lvgl/src/core/../draw/../misc/lv_types.h :
+ lvgl/src/core/../draw/../misc/lv_area.h :
+ lvgl/src/core/../draw/lv_img_cache.h :
+ lvgl/src/core/../draw/lv_draw_rect.h :
+ lvgl/src/core/../draw/lv_draw_blend.h :
+ lvgl/src/core/../draw/../misc/lv_color.h :
+ lvgl/src/core/../draw/lv_draw_mask.h :
+ lvgl/src/core/../draw/../misc/lv_math.h :
+ lvgl/src/core/../draw/../font/lv_font.h :
+ lvgl/src/core/../draw/lv_draw_label.h :
+ lvgl/src/core/../draw/../misc/lv_bidi.h :
+ lvgl/src/core/../draw/lv_draw_img.h lvgl/src/core/../draw/lv_draw_line.h :
+ lvgl/src/core/../draw/lv_draw_triangle.h :
+ lvgl/src/core/../draw/lv_draw_arc.h lvgl/src/core/lv_obj_class.h :
+ lvgl/src/core/lv_event.h lvgl/src/core/lv_group.h :
+ lvgl/src/core/../misc/lv_ll.h lvgl/src/core/lv_group.h :
+ lvgl/src/core/lv_indev.h lvgl/src/core/lv_obj.h :
+ lvgl/src/core/../hal/lv_hal_indev.h lvgl/src/core/lv_refr.h :
+ lvgl/src/core/lv_disp.h lvgl/src/core/lv_theme.h :
+ lvgl/src/core/../core/lv_obj.h lvgl/src/core/lv_theme.h :
+ lvgl/src/font/lv_font.h lvgl/src/font/lv_font_loader.h :
+ lvgl/src/font/lv_font_fmt_txt.h lvgl/src/font/lv_font.h :
+ lvgl/src/widgets/lv_arc.h lvgl/src/widgets/../lv_conf_internal.h :
+ lvgl/src/widgets/../core/lv_obj.h lvgl/src/widgets/lv_img.h :
+ lvgl/src/widgets/../misc/lv_fs.h lvgl/src/widgets/../draw/lv_draw.h :
+ lvgl/src/widgets/lv_label.h lvgl/src/widgets/../font/lv_font.h :
+ lvgl/src/widgets/../font/lv_symbol_def.h :
+ lvgl/src/widgets/../misc/lv_txt.h lvgl/src/draw/lv_draw.h :
+ lvgl/src/lv_api_map.h lvgl/src/../lvgl.h lv_drivers/display/sunxifb.h :
+ lv_drivers/display/../../lv_drv_conf.h :
+ lv_drivers/display/../../lvgl/lv_conf.h lvgl/lvgl.h :
+ lv_drivers/indev/evdev.h lv_drivers/indev/../../lv_drv_conf.h :

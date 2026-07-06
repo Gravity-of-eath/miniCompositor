@@ -1,5 +1,5 @@
 /*
- * demo-popup (LVGL 9.0): overlay dialog with TRUE transparent corners.
+ * demo-popup (LVGL 8.1): overlay dialog with TRUE transparent corners.
  *
  *   ┌────────────────────────────────┐
  *   │ Notice                ●        │  title + dot (300ms blink)
@@ -105,7 +105,7 @@ static uint32_t now_ms(void)
 
 static void build_ui(int w, int h)
 {
-    lv_obj_t *scr = lv_screen_active();
+    lv_obj_t *scr = lv_scr_act();
     /* Transparent screen: corners outside the card surface stay alpha=0. */
     lv_obj_set_style_bg_opa(scr, LV_OPA_TRANSP, LV_PART_MAIN);
 
@@ -148,8 +148,8 @@ static void build_ui(int w, int h)
     lv_obj_set_style_text_color(g_counter_label, lv_color_hex(0x80DEEA), LV_PART_MAIN);
     lv_obj_align(g_counter_label, LV_ALIGN_BOTTOM_LEFT, 0, 0);
 
-    /* OK button (real lv_button now that we have 9.0) */
-    lv_obj_t *btn = lv_button_create(card);
+    /* OK button (LVGL8 lv_btn widget) */
+    lv_obj_t *btn = lv_btn_create(card);
     lv_obj_set_size(btn, 80, 32);
     lv_obj_align(btn, LV_ALIGN_BOTTOM_RIGHT, 0, 0);
     lv_obj_set_style_bg_color(btn, lv_color_hex(0x00ACC1), LV_PART_MAIN);

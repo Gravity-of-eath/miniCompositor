@@ -1,0 +1,35 @@
+lvgl/src/gpu/sdl/lv_gpu_sdl_draw_rect.o: \
+ lvgl/src/gpu/sdl/lv_gpu_sdl_draw_rect.c \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdc-predef.h \
+ lvgl/src/gpu/sdl/../../lv_conf_internal.h \
+ /develop/toolchain_t507/lib/gcc/aarch64-linux-gnu/7.4.1/include/stdint.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdint.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/libc-header-start.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/features.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/sys/cdefs.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/wordsize.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/long-double.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/gnu/stubs.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/gnu/stubs-lp64.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/types.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/typesizes.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/wchar.h \
+ lvgl/src/gpu/sdl/../../lv_conf_kconfig.h \
+ lvgl/src/gpu/sdl/../../../lv_conf.h
+ lvgl/src/gpu/sdl/lv_gpu_sdl_draw_rect.c :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdc-predef.h :
+ lvgl/src/gpu/sdl/../../lv_conf_internal.h :
+ /develop/toolchain_t507/lib/gcc/aarch64-linux-gnu/7.4.1/include/stdint.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdint.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/libc-header-start.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/features.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/sys/cdefs.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/wordsize.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/long-double.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/gnu/stubs.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/gnu/stubs-lp64.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/types.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/typesizes.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/wchar.h :
+ lvgl/src/gpu/sdl/../../lv_conf_kconfig.h :
+ lvgl/src/gpu/sdl/../../../lv_conf.h :

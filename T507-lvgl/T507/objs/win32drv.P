@@ -1,0 +1,32 @@
+lv_drivers/win32drv/win32drv.o: lv_drivers/win32drv/win32drv.c \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdc-predef.h \
+ lv_drivers/win32drv/win32drv.h lv_drivers/win32drv/../../lv_drv_conf.h \
+ lv_drivers/win32drv/../../lvgl/lv_conf.h \
+ /develop/toolchain_t507/lib/gcc/aarch64-linux-gnu/7.4.1/include/stdint.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdint.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/libc-header-start.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/features.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/sys/cdefs.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/wordsize.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/long-double.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/gnu/stubs.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/gnu/stubs-lp64.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/types.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/typesizes.h \
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/wchar.h
+lv_drivers/win32drv/win32drv.c :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdc-predef.h :
+ lv_drivers/win32drv/win32drv.h lv_drivers/win32drv/../../lv_drv_conf.h :
+ lv_drivers/win32drv/../../lvgl/lv_conf.h :
+ /develop/toolchain_t507/lib/gcc/aarch64-linux-gnu/7.4.1/include/stdint.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/stdint.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/libc-header-start.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/features.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/sys/cdefs.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/wordsize.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/long-double.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/gnu/stubs.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/gnu/stubs-lp64.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/types.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/typesizes.h :
+ /develop/toolchain_t507/aarch64-linux-gnu/libc/usr/include/bits/wchar.h :

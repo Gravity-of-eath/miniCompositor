@@ -11,8 +11,8 @@
 #
 # Easiest: ./build.sh T507 (runs both targets + packages output/T507/).
 #
-# LVGL: liblvgl9.a + lv_conf.h live in ./deps_libs/T507/lvgl/.
-#       Source distribution: ./deps_source/T507/lvgl-release-v9.0/.
+# LVGL: liblvgl8.a + lv_conf.h live in ./deps_libs/T507/lvgl/.
+#       Source distribution: ./deps_source/T507/lvgl-release-v8.1.0/.
 #       To rebuild the lib:  make -C deps_libs/T507/lvgl CROSS=1
 
 ifdef CROSS
@@ -182,13 +182,13 @@ BUS_BIN      := $(OUT)/mc-bus-tool
 LAUNCHER_BIN := $(OUT)/mc-launcher
 
 # --- LVGL demos --------------------------------------------------------
-# LVGL 9.0: source in deps_source/T507/, prebuilt lib + lv_conf in deps_libs/T507/.
+# LVGL 8.1: source in deps_source/T507/, prebuilt lib + lv_conf in deps_libs/T507/.
 # (T507 default; future platforms get their own deps_{source,libs}/<P>/lvgl/.)
 LVGL_PLATFORM ?= T507
-LVGL_SRC_DIR  := deps_source/$(LVGL_PLATFORM)/lvgl-release-v9.0
+LVGL_SRC_DIR  := deps_source/$(LVGL_PLATFORM)/lvgl-release-v8.1.0
 LVGL_LIB_DIR  := deps_libs/$(LVGL_PLATFORM)/lvgl
-LVGL_INC      := -I$(LVGL_SRC_DIR) -I$(LVGL_LIB_DIR) -DLV_CONF_INCLUDE_SIMPLE -Iports/lvgl
-LVGL_LIB      := $(LVGL_LIB_DIR)/liblvgl9.a
+LVGL_INC      := -I$(LVGL_LIB_DIR) -I$(LVGL_SRC_DIR) -DLV_CONF_INCLUDE_SIMPLE -Iports/lvgl
+LVGL_LIB      := $(LVGL_LIB_DIR)/liblvgl8.a
 LVGL_LIBS     := $(LVGL_LIB) -lm -lpthread
 
 PORT_SRC    := ports/lvgl/lv_port_mc.c
