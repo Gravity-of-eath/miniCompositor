@@ -258,6 +258,16 @@ void mc_compose_frame(struct mc_server *s, struct mc_backend *be)
         list[j] = cur;
     }
 
+    if (n_vis == 0) {
+        do_fill(ops, &dst, 0, 0, screen.w, screen.h, 0);
+        if (ops->sync) (void)ops->sync();
+        be->present(be);
+        if (getenv("MC_COMPOSE_TRACE") != NULL) {
+            LOG_I("compose: idle transparent frame");
+        }
+        return;
+    }
+
     /* Cull occluded surfaces. Walk from the top down and find the highest
      * fully-opaque fullscreen that covers the screen; anything beneath it
      * never reaches the screen and is wasted work. On T507 the fb DRAM
