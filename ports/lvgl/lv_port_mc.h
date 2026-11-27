@@ -36,6 +36,11 @@ void lv_port_mc_set_event_cb(lv_port_mc_event_cb_t cb, void *user);
 void lv_port_mc_add_hole(int x, int y, int w, int h);
 void lv_port_mc_clear_holes(void);
 
+/* Optional: force every rendered pixel's alpha to 255 before commit.
+ * Use this for fullscreen LVGL clients that must fully cover lower YUV/video
+ * layers. Leave disabled for popup/OSD clients that need real transparency. */
+void lv_port_mc_set_force_opaque(int enabled);
+
 /* Tear down the display created by lv_port_mc_init so the port can be
  * re-init'd against a different surface (e.g. a toast shown repeatedly).
  * Deletes the LVGL display (and its screen objects) and drops the surface

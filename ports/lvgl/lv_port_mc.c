@@ -58,6 +58,7 @@ static int            g_dmg_n;
  * us px_map = the start of the active draw buffer, which matches one of
  * the mc buffer map pointers; we figure out which by pointer comparison. */
 static uint8_t *g_buf_addr[2];
+static int      g_force_opaque;
 
 static uint32_t mc_tick_cb(void)
 {
@@ -114,6 +115,17 @@ static void punch_hole_in_buf(uint8_t *buf, const hole_rect_t *r)
     }
 }
 
+static void force_opaque_alpha(uint8_t *buf)
+{
+    if (!buf) return;
+    for (int y = 0; y < g_h; y++) {
+        uint8_t *p = buf + (size_t)y * g_stride + 3;
+        for (int x = 0; x < g_w; x++, p += 4) {
+            *p = 255;
+        }
+    }
+}
+
 static void lvgl8_prepare_next_draw_buffer(int committed_idx)
 {
     int next_idx = 1 - committed_idx;
@@ -150,6 +162,9 @@ static void mc_flush_cb(lv_disp_drv_t *drv,
         int idx = (px_map == g_buf_addr[0]) ? 0
                 : (px_map == g_buf_addr[1]) ? 1 : -1;
         if (idx >= 0) {
+            if (g_force_opaque) {
+                force_opaque_alpha(g_buf_addr[idx]);
+            }
             /* Punch any registered holes in the buffer LVGL just produced
              * and add them to the damage list so the compositor refreshes
              * those screen regions even if nothing else changed. */
@@ -177,6 +192,11 @@ void lv_port_mc_add_hole(int x, int y, int w, int h)
 }
 
 void lv_port_mc_clear_holes(void) { g_n_holes = 0; }
+
+void lv_port_mc_set_force_opaque(int enabled)
+{
+    g_force_opaque = enabled ? 1 : 0;
+}
 
 /* ===== Input ===== */
 
@@ -307,6 +327,7 @@ void lv_port_mc_deinit(void)
     g_buf_addr[0] = g_buf_addr[1] = NULL;
     g_dmg_n = 0;
     g_n_holes = 0;
+    g_force_opaque = 0;
 }
 
 /* ===== Surface Visibility Control ===== */
